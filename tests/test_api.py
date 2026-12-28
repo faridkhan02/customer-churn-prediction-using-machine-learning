@@ -80,3 +80,47 @@ def test_missing_export(tmp_path, monkeypatch):
         assert client.get("/health").status_code == 503
         assert client.get("/metrics").status_code == 503
         assert "src.campaign" in client.post("/predict", json=EXAMPLE).json()["detail"]
+
+
+def test_shap_reconstructs_raw_score(client, trained, monkeypatch):
+    from scipy.special import expit
+    monkeypatch.setattr(config, "ENABLE_SHAP", True)
+    monkeypatch.setattr(config, "SHAP_TOP_FEATURES", 3)
+    result = client.post("/explain", json=EXAMPLE).json()
+    assert result["prediction"] == client.post("/predict", json=EXAMPLE).json()
+    assert result["units"] == "log-odds"
+    assert len(result["contributions"]) == 3
+    total = result["baseline"] + sum(result["contributions"].values()) + result["remaining_impact"]
+    raw = trained[0].predict_proba(pd.DataFrame([EXAMPLE])[RAW_COLUMNS])[0, 1]
+    assert expit(total) == pytest.approx(raw, abs=1e-5)
+
+
+def test_recommendation_requires_opt_in(client, monkeypatch):
+    from unittest.mock import Mock
+    from src import advisor
+    monkeypatch.setattr(config, "ENABLE_RAG", True)
+    monkeypatch.setattr(config, "KNOWLEDGE_BASE_PATH", config.ROOT / "data/knowledge")
+    mock = Mock(return_value="Check the bill [1]")
+    monkeypatch.setattr(advisor, "draft", mock)
+    path = "/recommend?focus=Billing%20review"
+    local = client.post(path, json=EXAMPLE).json()
+    assert local["draft_status"] == "local"
+    assert local["guidance"][0].startswith("Billing review")
+    mock.assert_not_called()
+    generated = client.post(path + "&use_groq=true", json=EXAMPLE).json()
+    assert generated["draft_status"] == "generated"
+    prompt = mock.call_args.args[0]
+    assert EXAMPLE["customerID"] not in prompt
+    assert "255.0" not in prompt
+    mock.return_value = None
+    fallback = client.post(path + "&use_groq=true", json=EXAMPLE).json()
+    assert fallback["draft_status"] == "unavailable"
+    assert fallback["guidance"] == local["guidance"]
+
+
+def test_optional_features_disabled(client, monkeypatch):
+    monkeypatch.setattr(config, "ENABLE_RAG", False)
+    monkeypatch.setattr(config, "ENABLE_SHAP", False)
+    for path in ("/explain", "/recommend"):
+        assert client.post(path, json=EXAMPLE).status_code == 503
+    assert client.post("/predict", json=EXAMPLE).status_code == 200

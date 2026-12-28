@@ -1,8 +1,13 @@
 """Retrieve example guidance locally. Only share reviewed context on request."""
 import re
+from typing import Literal
+
 import requests
 from sklearn.feature_extraction.text import TfidfVectorizer
 from src import config
+
+Focus = Literal["General", "Billing review", "Technical support",
+                "Payment options", "Contract flexibility"]
 
 
 def signals(row):
@@ -33,6 +38,14 @@ def retrieve(query):
     vectors = vectorizer.fit_transform(docs)
     scores = (vectors @ vectorizer.transform([query]).T).toarray().ravel()
     return [docs[i] for i in (-scores).argsort()[:config.TOP_K] if scores[i] > 0]
+
+
+def guidance(tags: list[str], focus: Focus):
+    """Weight the selected focus and prepare the same review text for both clients."""
+    docs = retrieve(" ".join(tags + [focus] * 3))
+    sources = "\n\n".join(f"[{j}] {doc}" for j, doc in enumerate(docs, 1))
+    context = f"Focus: {focus}\nProfile: {', '.join(tags)}\n\n{sources}"
+    return docs, sources, context
 
 
 def ready():

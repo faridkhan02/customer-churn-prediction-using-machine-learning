@@ -9,8 +9,8 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
-from src import config
-from src.api_schema import Customer, EXAMPLE, Health, Metrics, Prediction
+from src import advisor, config
+from src.api_schema import Customer, EXAMPLE, Explanation, Health, Metrics, Prediction, Recommendation
 from src.campaign import candidates, score
 from src.features import RAW_COLUMNS
 
@@ -102,6 +102,45 @@ def predict_batch(customers: Annotated[list[Customer], Body(min_length=1, max_le
                   model: Model) -> list[Prediction]:
     """Score 1 to 1,000 customers in request order."""
     return model.predict(customers)
+
+
+@app.post("/explain")
+def explain_customer(customer: Customer, model: Model) -> Explanation:
+    """Explain the classifier before calibration. Effects are associations, not causes."""
+    if not config.ENABLE_SHAP:
+        raise HTTPException(503, "SHAP is disabled. Set ENABLE_SHAP=true and restart.")
+    from src.explain import explain
+
+    try:
+        effects, base, units = explain(model.pipeline, pd.DataFrame([customer.model_dump()]))
+    except ValueError as exc:
+        raise HTTPException(503, "Cannot explain this model. Re-export and restart.") from exc
+    values = effects.iloc[0]
+    top = values.loc[values.abs().nlargest(config.SHAP_TOP_FEATURES).index]
+    return Explanation(prediction=predict(customer, model), units=units, baseline=base,
+                       contributions=top.to_dict(),
+                       remaining_impact=float(values.drop(top.index).sum()))
+
+
+@app.post("/recommend")
+def recommend(customer: Customer, model: Model, focus: advisor.Focus = "General",
+              use_groq: bool = False) -> Recommendation:
+    """Return local guidance. Opt in with use_groq to send focus, tags and guidance to Groq."""
+    if not config.ENABLE_RAG:
+        raise HTTPException(503, "Guidance is disabled. Set ENABLE_RAG=true and restart.")
+    tags = advisor.signals(customer)
+    try:
+        docs, _, context = advisor.guidance(tags, focus)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "Cannot read the retention playbook.") from exc
+    if not docs:
+        raise HTTPException(404, "No matching playbook sections.")
+    answer = advisor.draft(context) if use_groq else None
+    status = "local"
+    if use_groq:
+        status = "generated" if answer else "unavailable"
+    return Recommendation(prediction=predict(customer, model), signals=tags, guidance=docs,
+                          draft=answer, draft_status=status)
 
 
 if __name__ == "__main__":

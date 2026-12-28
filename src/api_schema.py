@@ -70,3 +70,19 @@ class Health(BaseModel):
     status: Literal["ready"]
     model: str
     metrics_available: bool
+
+
+class Explanation(BaseModel):
+    prediction: Prediction
+    units: str
+    baseline: float
+    contributions: dict[str, float]
+    remaining_impact: float
+
+
+class Recommendation(BaseModel):
+    prediction: Prediction
+    signals: list[str]
+    guidance: list[str]
+    draft: str | None
+    draft_status: Literal["local", "unavailable", "generated"]

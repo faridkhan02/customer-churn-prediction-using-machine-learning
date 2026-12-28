@@ -15,6 +15,36 @@ python -m streamlit run planner.py
 
 Try the demo, adjust the maximum contacts and offer cost, then export a prioritized list. Download the example CSV for the expected input format. Exported risks are fractions from 0 to 1.
 
+## Serve the saved model with FastAPI
+
+In the project folder, activate the Python 3.12 environment and install the API dependencies. The API loads your saved model once at startup. Streamlit and MLflow can run independently.
+
+```powershell
+python -m pip install -r requirements.txt -r requirements-api.txt
+python -m src.api
+```
+
+If you have never exported the model, run `python -m src.campaign` before starting the server. An existing export from `python -m src.campaign --track` works too. Use only trusted local Joblib files. Restart the API after a new export or a configuration change.
+
+Open [interactive API docs](http://127.0.0.1:8000/docs), expand **POST /predict**, choose **Try it out**, then **Execute**. The example uses a fictional customer. With the default XGBoost export, the estimated probability is about 0.703. The service flags a customer when the calibrated probability reaches PREDICTION_THRESHOLD. Campaign ranking separately accounts for revenue and contact costs.
+
+| Request | What it returns |
+| --- | --- |
+| GET /health | Model readiness and availability of training metrics |
+| GET /metrics | The winning model and comparison report saved at training time |
+| POST /predict | Calibrated risk and flag for one customer |
+| POST /predict-batch | Predictions in input order for a JSON array of 1–1,000 customers |
+| POST /explain | Risk plus the strongest signed SHAP contributions before calibration |
+| POST /recommend | Profile signals and relevant playbook sections, with an optional Groq draft |
+
+Use the same 17 inputs for all single-customer requests. The optional customerID is echoed for matching results. Omit Churn, gender and SeniorCitizen. An invalid record returns HTTP 422 with the affected field or batch position. A missing model returns HTTP 503 with recovery instructions.
+
+For explanations, add the baseline, displayed contributions and remaining impact to reconstruct the uncalibrated score in the stated units. Keep ENABLE_SHAP enabled. Older logistic regression exports need a new training run to include a reference vector.
+
+For recommendations, keep ENABLE_RAG enabled. Review the local response before opting into `use_groq=true`. With Groq configured, this sends the focus, derived tags and matching playbook text to the provider. Local guidance remains available if drafting fails.
+
+The API defaults to API_HOST=127.0.0.1 and API_PORT=8000. Keep this unauthenticated demo local. Install pytest and run `python -m pytest -q tests/test_api.py` to check it.
+
 ## How well does it work?
 
 Open **Model Comparison** in the sidebar to see ROC and precision–recall curves. The threshold slider changes the confusion matrix for the selected model. It has no effect on campaign ranking.

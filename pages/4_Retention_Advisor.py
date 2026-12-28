@@ -1,6 +1,8 @@
+from typing import get_args
+
 import streamlit as st
 from src import config
-from src.advisor import draft, ready, retrieve, signals
+from src.advisor import Focus, draft, guidance, ready, signals
 from src.dashboard import train
 
 st.set_page_config(page_title="Retention advisor", layout="wide")
@@ -17,11 +19,9 @@ i = rows.customerID.tolist().index(customer)
 tags = signals(rows.iloc[i])
 st.metric("Estimated churn risk", f"{risk[i]:.1%}")
 st.write("Profile signals · " + " · ".join(tags))
-focus = st.selectbox("Conversation focus", ["General", "Billing review", "Technical support",
-                                            "Payment options", "Contract flexibility"])
-query = " ".join(tags + [focus] * 3)
+focus = st.selectbox("Conversation focus", get_args(Focus))
 try:
-    docs = retrieve(query)
+    docs, sources, context = guidance(tags, focus)
 except (OSError, ValueError):
     st.error("Check the knowledge folder and its Markdown sections.")
     st.stop()
@@ -31,9 +31,7 @@ if not docs:
 
 st.subheader("Matching playbook sections")
 st.caption("Illustrative guidance for human review. These signals do not establish causes.")
-sources = "\n\n".join(f"[{j}] {doc}" for j, doc in enumerate(docs, 1))
 st.text(sources)
-context = f"Focus: {focus}\nProfile: {', '.join(tags)}\n\n{sources}"
 st.subheader("Optional Groq draft")
 if not ready():
     st.info("Local mode. To enable drafts, configure Groq in .env and restart Streamlit.")
