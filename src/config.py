@@ -59,3 +59,9 @@ if not log.handlers:
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(handler)
     log.propagate = False
+
+_flag = setting("ENABLE_SHAP", "true").lower()
+if _flag not in ("true", "false"):
+    raise ValueError("ENABLE_SHAP must be true or false")
+ENABLE_SHAP = _flag == "true"
+SHAP_TOP_FEATURES = number("SHAP_TOP_FEATURES", 10, 1, 17)

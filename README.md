@@ -61,3 +61,13 @@ These figures describe the full IBM sample. They do not show whether switching a
 Optionally copy `.env.example` to `.env` beside `planner.py` and restart Streamlit. Keep private values in the ignored file. Process environment variables override local values. [src/config.py](src/config.py) validates the app name, CSV path, training settings, comparison threshold and campaign defaults. Both split fractions refer to the full dataset. A missing CSV triggers the IBM download at the configured path.
 
 For example, set `MAX_CONTACTS=50` to start with 50 outreach slots. Set `SAVE_RATE=0.25` for a 25% assumed save rate. The published results use the default settings. Export the Streamlit port before launch if needed. Reserved and planned settings have no effect yet.
+
+## Explain predictions
+
+Open **Explainable AI** and select a test customer. The chart sums one-hot feature contributions by original field. The second chart ranks fields by mean absolute contribution across test customers. SHAP explains the underlying classifier before calibration. The planner displays the calibrated risk separately. Effects describe model behavior and do not prove what caused a customer to leave.
+
+Set ENABLE_SHAP=true in older local environments and restart. SHAP_TOP_FEATURES controls the starting chart size. No API key is required.
+
+## Save training results
+
+Running `python -m src.campaign` writes the selected pipeline and calibrator to MODEL_PATH and reports to METRICS_PATH. Load only trusted local artifacts using `model, calibration = joblib.load(config.MODEL_PATH)`. The dashboard continues to train and cache its own comparison. Model Comparison estimates error cost using COST_MISSED_CHURNER and COST_WASTED_OFFER at the selected threshold. Adjust LOG_LEVEL for console logging.
