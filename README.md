@@ -79,3 +79,17 @@ Open **Retention Advisor**, select a held-out customer and choose a conversation
 For optional retrieval-augmented generation, set ENABLE_RAG=true, ENABLE_GENAI=true and LLM_PROVIDER=groq in your private .env, add GROQ_API_KEY and restart. Set GROQ_MODEL to a chat model available to your account. Review the context before clicking the send button. Groq receives the selected focus, profile tags and matched text. Keep confidential material out of the playbook. The app excludes customer IDs and raw records from the prompt. Provider charges or limits may apply.
 
 Verify the draft and its citations before acting. No customer is contacted. Local guidance remains available without a key or if generation fails.
+
+## Compare experiments in MLflow
+
+From the repository root with Python 3.12, run
+
+```bash
+python -m pip install -r requirements.txt -r requirements-tracking.txt
+python -m src.campaign --track
+mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
+```
+
+Open http://127.0.0.1:5000 and select **customer-churn-prediction**. Expand **Churn comparison**, select the three model runs and click **Compare**. Each training invocation creates a new parent run with split settings, winner and metrics report. Child runs store the chosen parameters, evaluation metrics, grid.json with fold summaries, and pipeline.joblib containing the fitted preprocessing, classifier and calibrator. The selected tag identifies the winner.
+
+Keep mlflow.db and mlruns/ together locally. If you change MLFLOW_TRACKING_URI, use the same backend when launching the UI. Only use trusted stores because tracking writes trained models. Normal Streamlit sessions and training without --track skip MLflow.
