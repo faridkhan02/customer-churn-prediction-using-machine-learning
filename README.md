@@ -93,3 +93,5 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
 Open http://127.0.0.1:5000 and select **customer-churn-prediction**. Expand **Churn comparison**, select the three model runs and click **Compare**. Each training invocation creates a new parent run with split settings, winner and metrics report. Child runs store the chosen parameters, evaluation metrics, grid.json with fold summaries, and pipeline.joblib containing the fitted preprocessing, classifier and calibrator. The selected tag identifies the winner.
 
 Keep mlflow.db and mlruns/ together locally. If you change MLFLOW_TRACKING_URI, use the same backend when launching the UI. Only use trusted stores because tracking writes trained models. Normal Streamlit sessions and training without --track skip MLflow.
+
+If training or the UI fails to import `FallbackAsyncAdaptedQueuePool`, run `python -m pip install -r requirements-tracking.txt` in your active project environment. MLflow 2.22 needs SQLAlchemy 2.0.x for the SQLite backend. Retry training before starting the UI. Keep your existing database and experiment files.

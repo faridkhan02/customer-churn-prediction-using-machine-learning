@@ -9,8 +9,13 @@ from src import config
 from src.tracking import experiment
 
 
-def test_nested_tracking(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "MLFLOW_TRACKING_URI", (tmp_path / "runs").as_uri())
+@pytest.mark.parametrize("backend", ["sqlite", "file"])
+def test_nested_tracking(tmp_path, monkeypatch, backend):
+    # SQLite stores artifacts relative to the working directory by default.
+    monkeypatch.chdir(tmp_path)
+    uri = (f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}" if backend == "sqlite"
+           else (tmp_path / "runs").as_uri())
+    monkeypatch.setattr(config, "MLFLOW_TRACKING_URI", uri)
     monkeypatch.setattr(config, "MLFLOW_EXPERIMENT_NAME", "test-comparison")
     search = SimpleNamespace(best_params_={"depth": 2}, cv_results_={
         "params": [{"depth": 2}], "mean_test_score": [.6], "std_test_score": [.01]})
