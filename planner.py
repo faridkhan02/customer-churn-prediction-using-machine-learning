@@ -1,23 +1,21 @@
 import pandas as pd
 import streamlit as st
-from threadpoolctl import threadpool_limits
+from src.dashboard import train
 
-from src.campaign import fit, plan, score
+from src.campaign import plan, score
 from src.features import RAW_COLUMNS, CATEGORICAL
 from src.data import load_data
 
 st.set_page_config(page_title="Retention planner", layout="wide")
 
 
-@st.cache_resource(show_spinner="Training and calibrating on IBM Telco data…")
-def train():
-    with threadpool_limits(limits=1):
-        return fit()
 
 
 st.caption("Customer Churn Prediction Using Machine Learning")
 st.title("Who should we contact first?")
-model, calibration, rows, metrics = train()
+winner, (model, calibration), rows, reports, _, _ = train()
+metrics = {"Model": winner, **reports[winner]}
+st.caption(f"Selected model · {winner}")
 with st.sidebar:
     st.header("Campaign assumptions")
     limit = st.number_input("Maximum contacts", 1, 100000, 100)

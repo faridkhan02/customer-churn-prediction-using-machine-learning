@@ -17,9 +17,19 @@ Try the demo, adjust the maximum contacts and offer cost, then export a prioriti
 
 ## How well does it work?
 
-On 1,409 held-out customers, 73 of the 100 highest-risk customers actually left. ROC AUC was 0.841 and average precision was 0.627. Sigmoid calibration reduced mean squared probability error (Brier score) from 0.169 to 0.139.
+Open **Model Comparison** in the sidebar to see ROC and precision–recall curves. The threshold slider changes the confusion matrix for the selected model. It has no effect on campaign ranking.
 
-The pipeline uses a stratified 60/20/20 split. Five-fold cross-validation on training data selects logistic regression regularization. Validation data fits the probability calibration. Customer IDs, gender, senior status and churn labels are excluded from predictors.
+The first run tunes three models on the same five stratified folds within the 60% training split. The planner selects the highest cross-validation average precision (AP) before using 20% for sigmoid calibration and 20% for testing. The dashboard caches the results across pages.
+
+| Model | Training CV AP | Test ROC AUC | Test AP | Churners in highest-risk 100 |
+|---|---:|---:|---:|---:|
+| XGBoost | 0.67486 | 0.844 | 0.662 | 82 |
+| Random forest | 0.67465 | 0.842 | 0.645 | 78 |
+| Logistic regression | 0.66764 | 0.841 | 0.627 | 73 |
+
+XGBoost narrowly led on CV AP. Its test Brier score rose slightly after calibration (0.13608 to 0.13612). The 1,409 test customers come from a random split of the same sample. Future performance may differ.
+
+Customer IDs, gender, senior status and churn labels are excluded from predictors.
 
 The planner ranks by expected net gain, so its list can differ from the highest risks. It multiplies risk by assumed save rate, monthly charges, extra months and gross margin, then subtracts contact cost. Only positive estimates qualify. IBM data does not measure intervention effects. Validate assumptions with a randomized pilot before spending money.
 
