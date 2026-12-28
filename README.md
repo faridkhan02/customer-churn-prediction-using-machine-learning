@@ -33,3 +33,15 @@ python -m pytest -q
 ```
 
 Edit [planner.py](planner.py) for the dashboard, [features.py](src/features.py) for preprocessing and [campaign.py](src/campaign.py) for training and prioritization.
+
+## Explore historical churn
+
+Open **Churn Explorer** in the Streamlit sidebar. Compare contract, payment method, internet service or tenure. Adjust the monthly charge range to compare customers with similar bills, then download the group totals and rates as CSV (rates are fractions from 0 to 1).
+
+| Contract | Customers who left | Total customers | Churn rate |
+|---|---:|---:|---:|
+| Month-to-month | 1,655 | 3,875 | 42.7% |
+| One year | 166 | 1,473 | 11.3% |
+| Two year | 48 | 1,695 | 2.8% |
+
+These figures describe the full IBM sample. They do not show whether switching a customer to a longer contract would prevent churn.
