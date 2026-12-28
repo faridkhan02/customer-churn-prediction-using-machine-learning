@@ -71,3 +71,11 @@ Set ENABLE_SHAP=true in older local environments and restart. SHAP_TOP_FEATURES 
 ## Save training results
 
 Running `python -m src.campaign` writes the selected pipeline and calibrator to MODEL_PATH and reports to METRICS_PATH. Load only trusted local artifacts using `model, calibration = joblib.load(config.MODEL_PATH)`. The dashboard continues to train and cache its own comparison. Model Comparison estimates error cost using COST_MISSED_CHURNER and COST_WASTED_OFFER at the selected threshold. Adjust LOG_LEVEL for console logging.
+
+## Retention Advisor
+
+Open **Retention Advisor**, select a held-out customer and choose a conversation focus. Local mode uses TF-IDF cosine similarity to rank Markdown sections in [the sample playbook](data/knowledge/retention.md). Add sections with level-two headings. TOP_K limits matches. Profile rules include tenure up to six months and monthly charges of at least $80. These are illustrative filters, independent of SHAP.
+
+For optional retrieval-augmented generation, set ENABLE_RAG=true, ENABLE_GENAI=true and LLM_PROVIDER=groq in your private .env, add GROQ_API_KEY and restart. Set GROQ_MODEL to a chat model available to your account. Review the context before clicking the send button. Groq receives the selected focus, profile tags and matched text. Keep confidential material out of the playbook. The app excludes customer IDs and raw records from the prompt. Provider charges or limits may apply.
+
+Verify the draft and its citations before acting. No customer is contacted. Local guidance remains available without a key or if generation fails.
