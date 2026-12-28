@@ -7,3 +7,6 @@ v/
 *.db
 mlruns/
 *.pem
+
+models/*.joblib
+models/metrics.json

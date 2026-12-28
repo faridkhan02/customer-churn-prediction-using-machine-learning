@@ -3,6 +3,9 @@ from sklearn.ensemble import RandomForestClassifier
 from xgboost import XGBClassifier
 from scipy.special import logit
 from threadpoolctl import threadpool_limits
+import json
+import joblib
+from src import config
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -71,6 +74,7 @@ def _compare():
             "Top 100 churners": int(y.iloc[np.argsort(-p, kind="stable")[:100]].sum()),
             "Settings": str({k.removeprefix("model__"): v for k, v in search.best_params_.items()})
         }
+    config.log.info("Selected %s using %d folds", winner, CV_FOLDS)
     return winner, selected, test.drop(columns="Churn"), reports, probabilities, y
 
 
@@ -91,4 +95,10 @@ def plan(rows, probabilities, limit, save_rate, months, margin, cost):
 
 
 if __name__ == "__main__":
-    print(pd.DataFrame(compare()[3]).T.sort_values('CV AP', ascending=False).to_string())
+    name, selected, _, reports, _, _ = compare()
+    for path in (config.MODEL_PATH, config.METRICS_PATH):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(selected, config.MODEL_PATH)
+    config.METRICS_PATH.write_text(json.dumps({"winner": name, "models": reports}, indent=2))
+    config.log.info("Saved model and metrics")
+    print(pd.DataFrame(reports).T.sort_values("CV AP", ascending=False).to_string())

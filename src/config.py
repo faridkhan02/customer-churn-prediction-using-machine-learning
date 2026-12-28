@@ -1,4 +1,5 @@
 """Application defaults. Process variables override the project .env file."""
+import logging
 import os
 from pathlib import Path
 
@@ -43,3 +44,18 @@ CONTACT_COST = number("CONTACT_COST", 10.0, 0, 10000)
 SAVE_RATE = number("SAVE_RATE", 0.20, 0, 1)
 RETENTION_MONTHS = number("RETENTION_MONTHS", 6, 1, 24)
 GROSS_MARGIN = number("GROSS_MARGIN", 0.60, 0, 1)
+
+MODEL_PATH = ROOT / setting("MODEL_PATH", "models/churn_model.joblib")
+METRICS_PATH = ROOT / setting("METRICS_PATH", "models/metrics.json")
+if MODEL_PATH.suffix != ".joblib" or METRICS_PATH.suffix != ".json":
+    raise ValueError("Use .joblib for MODEL_PATH and .json for METRICS_PATH")
+COST_MISSED_CHURNER = number("COST_MISSED_CHURNER", 500.0, 0, 1e6)
+COST_WASTED_OFFER = number("COST_WASTED_OFFER", 100.0, 0, 1e6)
+LOG_LEVEL = setting("LOG_LEVEL", "INFO").upper()
+log = logging.getLogger("churn")
+log.setLevel(LOG_LEVEL)
+if not log.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(handler)
+    log.propagate = False

@@ -44,3 +44,7 @@ c.metric("Recall", f"{tp/(tp+fn):.1%}")
 st.table(pd.DataFrame(matrix, index=["Actually stayed", "Actually left"],
                       columns=["Predicted stay", "Predicted leave"]))
 st.write(f"{fp} false alarms and {fn} missed churners among {len(y):,} customers.")
+cost = fn * config.COST_MISSED_CHURNER + fp * config.COST_WASTED_OFFER
+st.metric("Estimated error cost", f"{cost:,.2f}")
+st.caption(f"Assumes {config.COST_MISSED_CHURNER:g} per missed churner and "
+           f"{config.COST_WASTED_OFFER:g} per false alarm. These are illustrative costs.")
