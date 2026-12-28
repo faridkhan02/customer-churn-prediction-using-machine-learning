@@ -65,3 +65,19 @@ if _flag not in ("true", "false"):
     raise ValueError("ENABLE_SHAP must be true or false")
 ENABLE_SHAP = _flag == "true"
 SHAP_TOP_FEATURES = number("SHAP_TOP_FEATURES", 10, 1, 17)
+
+
+def enabled(name, default):
+    value = setting(name, default).lower()
+    if value not in {"true", "false"}:
+        raise ValueError(f"{name} must be true or false")
+    return value == "true"
+
+
+ENABLE_RAG = enabled("ENABLE_RAG", "true")
+KNOWLEDGE_BASE_PATH = ROOT / setting("KNOWLEDGE_BASE_PATH", "data/knowledge")
+TOP_K = number("TOP_K", 3, 1, 10)
+ENABLE_GENAI = enabled("ENABLE_GENAI", "false")
+LLM_PROVIDER = setting("LLM_PROVIDER", "groq").lower()
+GROQ_MODEL = setting("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_API_KEY = (os.getenv("GROQ_API_KEY", _local.get("GROQ_API_KEY")) or "").strip()
