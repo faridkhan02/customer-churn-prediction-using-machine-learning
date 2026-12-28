@@ -1,0 +1,6 @@
+# Install alongside requirements.txt for the local prediction API.
+fastapi>=0.115.12,<1
+pydantic>=2.11.4,<3
+uvicorn>=0.34.2,<1
+# HTTP client for FastAPI endpoint tests
+httpx>=0.28.1,<0.29

@@ -86,3 +86,6 @@ MLFLOW_TRACKING_URI = setting("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
 if MLFLOW_TRACKING_URI == "sqlite:///mlflow.db":
     MLFLOW_TRACKING_URI = f"sqlite:///{ROOT / 'mlflow.db'}"
 MLFLOW_EXPERIMENT_NAME = setting("MLFLOW_EXPERIMENT_NAME", "customer-churn-prediction")
+
+API_HOST = setting("API_HOST", "127.0.0.1")
+API_PORT = number("API_PORT", 8000, 1, 65535)
