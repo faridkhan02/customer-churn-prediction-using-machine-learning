@@ -1,4 +1,8 @@
-"""Local campaign planning using the logistic regression."""
+"""Compare churn classifiers and plan outreach."""
+from sklearn.ensemble import RandomForestClassifier
+from xgboost import XGBClassifier
+from scipy.special import logit
+from threadpoolctl import threadpool_limits
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -11,7 +15,28 @@ from src.data import load_data
 from src.features import RAW_COLUMNS, build_preprocessor
 
 
-def fit():
+def candidates():
+    return {
+        "Logistic regression": (LogisticRegression(class_weight="balanced", max_iter=2000),
+                                {"model__C": [.01, .03, .1, .3, 1, 3, 10]}),
+        "Random forest": (RandomForestClassifier(random_state=SEED, class_weight="balanced"),
+                          {"model__max_depth": [6, 12], "model__min_samples_leaf": [3, 12]}),
+        "XGBoost": (XGBClassifier(random_state=SEED, n_jobs=1, learning_rate=.07),
+                    {"model__max_depth": [2, 4], "model__n_estimators": [60, 120]})
+    }
+
+
+def logits(model, rows):
+    raw = model.predict_proba(rows[RAW_COLUMNS])[:, 1]
+    return logit(np.clip(raw, 1e-6, 1 - 1e-6)).reshape(-1, 1)
+
+
+def compare():
+    with threadpool_limits(limits=1):
+        return _compare()
+
+
+def _compare():
     data = load_data()
     target = data.Churn.eq("Yes")
     def split(rows, size):
@@ -20,28 +45,42 @@ def fit():
 
     dev, test = split(data, .2)
     train, val = split(dev, .25)
-    pipe = Pipeline([("prep", build_preprocessor()),
-                     ("model", LogisticRegression(class_weight="balanced", max_iter=2000))])
-    search = GridSearchCV(pipe, {"model__C": [.01, .03, .1, .3, 1, 3, 10]},
-                          scoring="average_precision",
-                          cv=StratifiedKFold(5, shuffle=True, random_state=SEED))
-    search.fit(train[RAW_COLUMNS], target.loc[train.index])
-    model = search.best_estimator_
-    calibration = LogisticRegression().fit(
-        model.decision_function(val[RAW_COLUMNS]).reshape(-1, 1), target.loc[val.index])
+    searches = {}
+    folds = StratifiedKFold(5, shuffle=True, random_state=SEED)
+    for name, (classifier, grid) in candidates().items():
+        pipe = Pipeline([("prep", build_preprocessor()), ("model", classifier)])
+        search = GridSearchCV(pipe, grid, scoring="average_precision", cv=folds, error_score="raise")
+        searches[name] = search.fit(train[RAW_COLUMNS], target.loc[train.index])
+
+    winner = max(searches, key=lambda name: searches[name].best_score_)
+    reports, probabilities = {}, {}
     y = target.loc[test.index]
-    raw = model.predict_proba(test[RAW_COLUMNS])[:, 1]
-    p = score(model, calibration, test)
-    report = {"ROC AUC": roc_auc_score(y, p), "Average precision": average_precision_score(y, p),
-              "Uncalibrated Brier": brier_score_loss(y, raw), "Calibrated Brier": brier_score_loss(y, p),
-              "Top 100 churners": int(y.iloc[np.argsort(-p)[:100]].sum()),
-              "Test customers": len(test)}
-    return model, calibration, test.drop(columns="Churn"), report
+    for name, search in searches.items():
+        model = search.best_estimator_
+        calibration = LogisticRegression().fit(logits(model, val), target.loc[val.index])
+        if name == winner:
+            selected = model, calibration
+        raw = model.predict_proba(test[RAW_COLUMNS])[:, 1]
+        p = probabilities[name] = score(model, calibration, test)
+        reports[name] = {
+            "CV AP": search.best_score_,
+            "ROC AUC": roc_auc_score(y, p),
+            "Test AP": average_precision_score(y, p),
+            "Uncalibrated Brier": brier_score_loss(y, raw),
+            "Calibrated Brier": brier_score_loss(y, p),
+            "Top 100 churners": int(y.iloc[np.argsort(-p, kind="stable")[:100]].sum()),
+            "Settings": str({k.removeprefix("model__"): v for k, v in search.best_params_.items()})
+        }
+    return winner, selected, test.drop(columns="Churn"), reports, probabilities, y
+
+
+def fit():
+    winner, selected, rows, reports, _, _ = compare()
+    return *selected, rows, {"Model": winner, **reports[winner]}
 
 
 def score(model, calibration, rows):
-    logits = model.decision_function(rows[RAW_COLUMNS])
-    return calibration.predict_proba(logits.reshape(-1, 1))[:, 1]
+    return calibration.predict_proba(logits(model, rows))[:, 1]
 
 
 def plan(rows, probabilities, limit, save_rate, months, margin, cost):
@@ -52,4 +91,4 @@ def plan(rows, probabilities, limit, save_rate, months, margin, cost):
 
 
 if __name__ == "__main__":
-    print(fit()[-1])
+    print(pd.DataFrame(compare()[3]).T.sort_values('CV AP', ascending=False).to_string())
