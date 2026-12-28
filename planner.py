@@ -1,3 +1,4 @@
+from src import config
 import pandas as pd
 import streamlit as st
 from src.dashboard import train
@@ -11,18 +12,18 @@ st.set_page_config(page_title="Retention planner", layout="wide")
 
 
 
-st.caption("Customer Churn Prediction Using Machine Learning")
+st.caption(config.APP_NAME)
 st.title("Who should we contact first?")
 winner, (model, calibration), rows, reports, _, _ = train()
 metrics = {"Model": winner, **reports[winner]}
 st.caption(f"Selected model · {winner}")
 with st.sidebar:
     st.header("Campaign assumptions")
-    limit = st.number_input("Maximum contacts", 1, 100000, 100)
-    cost = st.number_input("Cost per contact ($)", 0., 10000., 10.)
-    save = st.slider("Share of would-be churners saved (%)", 0, 100, 20)
-    months = st.slider("Extra months retained", 1, 24, 6)
-    margin = st.slider("Gross margin (%)", 0, 100, 60)
+    limit = st.number_input("Maximum contacts", 1, 100000, config.MAX_CONTACTS)
+    cost = st.number_input("Cost per contact ($)", 0., 10000., config.CONTACT_COST)
+    save = st.slider("Share of would-be churners saved (%)", 0., 100., config.SAVE_RATE * 100, 0.1)
+    months = st.slider("Extra months retained", 1, 24, config.RETENTION_MONTHS)
+    margin = st.slider("Gross margin (%)", 0., 100., config.GROSS_MARGIN * 100, 0.1)
     st.caption("These are illustrative assumptions. Measure the effect of outreach with a randomized control group.")
 
 upload = st.file_uploader("Use your own Telco CSV or explore the held-out sample", type="csv")

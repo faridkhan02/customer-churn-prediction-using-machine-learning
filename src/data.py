@@ -1,9 +1,8 @@
-from pathlib import Path
 from urllib.request import urlopen
 import hashlib
 import pandas as pd
 
-DATA = Path(__file__).resolve().parents[1] / "telco.csv"
+from src.config import DATA_PATH as DATA
 URL = "https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv"
 DIGEST = "16320c9c1ec72448db59aa0a26a0b95401046bef5d02fd3aeb906448e3055e91"
 
@@ -14,6 +13,7 @@ def load_data():
             content = response.read()
         if hashlib.sha256(content).hexdigest() != DIGEST:
             raise ValueError("IBM dataset changed. Review the new version before training.")
+        DATA.parent.mkdir(parents=True, exist_ok=True)
         DATA.write_bytes(content)
     frame = pd.read_csv(DATA)
     if not frame.customerID.is_unique or not frame.Churn.isin(["Yes", "No"]).all():

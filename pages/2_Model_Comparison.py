@@ -1,3 +1,4 @@
+from src import config
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -8,7 +9,7 @@ st.set_page_config(page_title="Model comparison", layout="wide")
 st.title("Model comparison")
 winner, _, _, reports, scores, y = train()
 st.subheader(f"Planner model · {winner}")
-st.caption("Highest mean average precision (AP) across five training folds wins. "
+st.caption(f"Highest mean average precision (AP) across {config.CV_FOLDS} training folds wins. "
            "Other metrics use the held-out test set. Lower Brier scores indicate smaller probability errors.")
 table = pd.DataFrame.from_dict(reports, orient="index").sort_values("CV AP", ascending=False)
 st.dataframe(table.round(5), use_container_width=True)
@@ -33,7 +34,7 @@ for col, title, x, z, curve in zip(
 st.subheader("Confusion matrix")
 st.caption("Explore test predictions here. The planner still ranks customers by expected net gain.")
 name = st.selectbox("Classifier", table.index.tolist())
-threshold = st.slider("Flag customers at or above this risk", 0., 1., .5, .01)
+threshold = st.slider("Flag customers at or above this risk", 0., 1., config.PREDICTION_THRESHOLD, .01)
 matrix = confusion_matrix(y, scores[name] >= threshold, labels=[False, True])
 tn, fp, fn, tp = matrix.ravel()
 a, b, c = st.columns(3)

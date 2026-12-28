@@ -10,7 +10,7 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 
-SEED = 42
+from src.config import RANDOM_STATE as SEED, TEST_SIZE, VALIDATION_SIZE, CV_FOLDS
 from src.data import load_data
 from src.features import RAW_COLUMNS, build_preprocessor
 
@@ -43,10 +43,10 @@ def _compare():
         return train_test_split(rows, test_size=size, random_state=SEED,
                                 stratify=target.loc[rows.index])
 
-    dev, test = split(data, .2)
-    train, val = split(dev, .25)
+    dev, test = split(data, TEST_SIZE)
+    train, val = split(dev, VALIDATION_SIZE / (1 - TEST_SIZE))
     searches = {}
-    folds = StratifiedKFold(5, shuffle=True, random_state=SEED)
+    folds = StratifiedKFold(CV_FOLDS, shuffle=True, random_state=SEED)
     for name, (classifier, grid) in candidates().items():
         pipe = Pipeline([("prep", build_preprocessor()), ("model", classifier)])
         search = GridSearchCV(pipe, grid, scoring="average_precision", cv=folds, error_score="raise")

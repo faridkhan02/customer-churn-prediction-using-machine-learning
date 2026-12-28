@@ -55,3 +55,9 @@ Open **Churn Explorer** in the Streamlit sidebar. Compare contract, payment meth
 | Two year | 48 | 1,695 | 2.8% |
 
 These figures describe the full IBM sample. They do not show whether switching a customer to a longer contract would prevent churn.
+
+## Local configuration
+
+Optionally copy `.env.example` to `.env` beside `planner.py` and restart Streamlit. Keep private values in the ignored file. Process environment variables override local values. [src/config.py](src/config.py) validates the app name, CSV path, training settings, comparison threshold and campaign defaults. Both split fractions refer to the full dataset. A missing CSV triggers the IBM download at the configured path.
+
+For example, set `MAX_CONTACTS=50` to start with 50 outreach slots. Set `SAVE_RATE=0.25` for a 25% assumed save rate. The published results use the default settings. Export the Streamlit port before launch if needed. Reserved and planned settings have no effect yet.
