@@ -60,6 +60,11 @@ def _compare(record):
     y = target.loc[test.index]
     for name, search in searches.items():
         model = search.best_estimator_
+        if isinstance(model[-1], LogisticRegression):
+            # A fixed reference lets the API explain even a single row. Save
+            # only the mean encoded vector, never the individual training rows.
+            encoded = model[0].transform(train[RAW_COLUMNS])
+            model.shap_reference_ = np.asarray(encoded.mean(axis=0)).reshape(1, -1)
         calibration = LogisticRegression().fit(logits(model, val), target.loc[val.index])
         if name == winner:
             selected = model, calibration

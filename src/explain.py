@@ -13,7 +13,10 @@ def explain(model, rows):
     if hasattr(x, "toarray"):
         x = x.toarray()
     if isinstance(estimator, LogisticRegression):
-        explainer = shap.LinearExplainer(estimator, x)
+        reference = getattr(model, "shap_reference_", None)
+        if reference is None and len(x) == 1:
+            raise ValueError("Re-export logistic regression with a SHAP training reference")
+        explainer = shap.LinearExplainer(estimator, x if reference is None else reference)
     else:
         explainer = shap.TreeExplainer(estimator)
     values = explainer.shap_values(x)
