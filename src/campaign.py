@@ -34,12 +34,12 @@ def logits(model, rows):
     return logit(np.clip(raw, 1e-6, 1 - 1e-6)).reshape(-1, 1)
 
 
-def compare():
+def compare(record=None):
     with threadpool_limits(limits=1):
-        return _compare()
+        return _compare(record)
 
 
-def _compare():
+def _compare(record):
     data = load_data()
     target = data.Churn.eq("Yes")
     def split(rows, size):
@@ -74,6 +74,8 @@ def _compare():
             "Top 100 churners": int(y.iloc[np.argsort(-p, kind="stable")[:100]].sum()),
             "Settings": str({k.removeprefix("model__"): v for k, v in search.best_params_.items()})
         }
+        if record is not None:
+            record(name, name == winner, search, (model, calibration), reports[name])
     config.log.info("Selected %s using %d folds", winner, CV_FOLDS)
     return winner, selected, test.drop(columns="Churn"), reports, probabilities, y
 
@@ -94,11 +96,28 @@ def plan(rows, probabilities, limit, save_rate, months, margin, cost):
     return result[result["Estimated net"] > 0].nlargest(limit, "Estimated net")
 
 
-if __name__ == "__main__":
-    name, selected, _, reports, _, _ = compare()
+def export(record=None):
+    name, selected, _, reports, _, _ = compare(record)
     for path in (config.MODEL_PATH, config.METRICS_PATH):
         path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(selected, config.MODEL_PATH)
     config.METRICS_PATH.write_text(json.dumps({"winner": name, "models": reports}, indent=2))
     config.log.info("Saved model and metrics")
     print(pd.DataFrame(reports).T.sort_values("CV AP", ascending=False).to_string())
+
+    return name, reports
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--track", action="store_true", help="Record this comparison in MLflow")
+    if parser.parse_args().track:
+        from src.tracking import experiment, mlflow
+        with experiment() as record:
+            winner, reports = export(record)
+            mlflow.set_tag("winner", winner)
+            mlflow.log_metric("winning_cv_ap", reports[winner]["CV AP"])
+            mlflow.log_artifact(str(config.METRICS_PATH))
+    else:
+        export()

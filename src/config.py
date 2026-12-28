@@ -81,3 +81,8 @@ ENABLE_GENAI = enabled("ENABLE_GENAI", "false")
 LLM_PROVIDER = setting("LLM_PROVIDER", "groq").lower()
 GROQ_MODEL = setting("GROQ_MODEL", "llama-3.3-70b-versatile")
 GROQ_API_KEY = (os.getenv("GROQ_API_KEY", _local.get("GROQ_API_KEY")) or "").strip()
+
+MLFLOW_TRACKING_URI = setting("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+if MLFLOW_TRACKING_URI == "sqlite:///mlflow.db":
+    MLFLOW_TRACKING_URI = f"sqlite:///{ROOT / 'mlflow.db'}"
+MLFLOW_EXPERIMENT_NAME = setting("MLFLOW_EXPERIMENT_NAME", "customer-churn-prediction")
