@@ -6,7 +6,7 @@ from src.dashboard import train
 from src.campaign import plan, score, split_data
 from src import client
 from src.features import RAW_COLUMNS
-from src.uploads import COLUMNS, read_table, customer_rows
+from src.uploads import COLUMNS, read_table, customer_rows, matching_columns
 from src.upload_view import dataset_overview, prediction_table, show_table
 from src.data import load_data
 
@@ -21,6 +21,7 @@ with actions.popover("Customer data", icon=":material/upload_file:", use_contain
     example = template[COLUMNS].head(20).to_csv(index=False)
     st.download_button("Download example CSV", example, "example.csv")
 dataset = upload.name if upload else "IBM Telco test sample"
+st.session_state.pop("monitor_batch", None)
 if upload:
     try:
         table = read_table(upload.getvalue())
@@ -28,6 +29,9 @@ if upload:
         st.error(str(error))
         st.stop()
     try:
+        inputs = matching_columns(table, RAW_COLUMNS)
+        if not inputs.empty:
+            st.session_state["monitor_batch"] = (upload.name, inputs)
         uploaded_rows = customer_rows(table, load_data())
     except ValueError as error:
         source.text(f"{dataset}   •   Dataset overview")

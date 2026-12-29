@@ -68,18 +68,25 @@ def read_customers(content, reference):
     return customer_rows(read_table(content), reference)
 
 
-def customer_rows(table, reference):
+def matching_columns(table, fields):
+    """Match the requested input fields while preserving missing and invalid cell values."""
     positions = {}
     for index, title in enumerate(table.attrs.get("header", table.columns)):
         name = _NAMES.get(_key(title))
-        if name:
+        if name in fields:
             if name in positions:
                 raise ValueError(f"Two columns match {name}. Keep only one.")
             positions[name] = index
-    missing = [name for name in COLUMNS if name not in positions]
+    return pd.DataFrame({name: table.iloc[:, i].str.strip() for name, i in positions.items()},
+                        index=table.index)
+
+
+def customer_rows(table, reference):
+    rows = matching_columns(table, COLUMNS)
+    missing = [name for name in COLUMNS if name not in rows]
     if missing:
         raise ValueError("Missing columns: " + ", ".join(missing))
-    rows = pd.DataFrame({name: table.iloc[:, positions[name]].str.strip() for name in COLUMNS})
+    rows = rows[COLUMNS]
     if rows.customerID.duplicated().any() or rows.customerID.str.contains(r"^[=+@-]|^$").any():
         raise ValueError("Provide unique, nonempty, plain-text customer IDs.")
     for col in NUMBERS:

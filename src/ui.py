@@ -10,6 +10,7 @@ PAGES = [
     ("pages/2_Model_Comparison.py", "Model comparison", "leaderboard"),
     ("pages/3_Explainable_AI.py", "Explainable AI", "account_tree"),
     ("pages/4_Retention_Advisor.py", "Retention advisor", "forum"),
+    ("pages/5_Model_Monitoring.py", "Model Monitoring", "monitoring"),
 ]
 
 
