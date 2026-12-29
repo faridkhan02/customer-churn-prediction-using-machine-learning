@@ -39,7 +39,7 @@ def compare(record=None):
         return _compare(record)
 
 
-def _compare(record):
+def split_data():
     data = load_data()
     target = data.Churn.eq("Yes")
     def split(rows, size):
@@ -48,6 +48,11 @@ def _compare(record):
 
     dev, test = split(data, TEST_SIZE)
     train, val = split(dev, VALIDATION_SIZE / (1 - TEST_SIZE))
+    return train, val, test, target
+
+
+def _compare(record):
+    train, val, test, target = split_data()
     searches = {}
     folds = StratifiedKFold(CV_FOLDS, shuffle=True, random_state=SEED)
     for name, (classifier, grid) in candidates().items():

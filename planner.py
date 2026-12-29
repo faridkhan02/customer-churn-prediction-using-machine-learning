@@ -3,7 +3,8 @@ import pandas as pd
 import streamlit as st
 from src.dashboard import train
 
-from src.campaign import plan, score
+from src.campaign import plan, score, split_data
+from src import client
 from src.features import RAW_COLUMNS, CATEGORICAL
 from src.data import load_data
 
@@ -14,8 +15,23 @@ st.set_page_config(page_title="Retention planner", layout="wide")
 
 st.caption(config.APP_NAME)
 st.title("Who should we contact first?")
-winner, (model, calibration), rows, reports, _, _ = train()
-metrics = {"Model": winner, **reports[winner]}
+mode = st.sidebar.radio("Planner scoring", ["Local", "FastAPI"], horizontal=True)
+if mode == "FastAPI":
+    st.sidebar.caption(f"Customer features go to {config.API_URL}. IDs stay local.")
+    st.sidebar.button("Check connection")
+    try:
+        health = client.request("/health")
+        winner = health["model"]
+        st.sidebar.success(f"Connected · {winner}")
+        metrics = None
+        if health["metrics_available"]:
+            metrics = client.request("/metrics")["models"][winner]
+    except (client.APIError, KeyError, TypeError) as error:
+        st.error(f"FastAPI connection failed. {error}")
+        st.stop()
+else:
+    winner, (model, calibration), rows, reports, _, _ = train()
+    metrics = reports[winner]
 st.caption(f"Selected model · {winner}")
 with st.sidebar:
     st.header("Campaign assumptions")
@@ -45,9 +61,18 @@ if upload:
         st.error(str(error))
         st.stop()
 else:
+    if mode == "FastAPI":
+        rows = split_data()[2].drop(columns="Churn")
     st.download_button("Download example CSV", rows.head(20).to_csv(index=False), "example.csv")
 
-p = score(model, calibration, rows)
+if mode == "FastAPI":
+    try:
+        p = client.batch_scores(rows, winner)
+    except client.APIError as error:
+        st.error(str(error))
+        st.stop()
+else:
+    p = score(model, calibration, rows)
 queue = plan(rows, p, limit, save / 100, months, margin / 100, cost)
 a, b, c, d = st.columns(4)
 a.metric("Customers scored", f"{len(rows):,}")
@@ -65,6 +90,22 @@ else:
         "Churn risk": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100),
         "Estimated net": st.column_config.NumberColumn(format="$%.2f")})
     st.download_button("Export priority list", queue.to_csv(index=False, float_format="%.5f"), "priority.csv", type="primary")
+    if mode == "FastAPI":
+        st.subheader("Customer review")
+        selected = st.selectbox("Priority customer", queue.customerID.tolist())
+        profile = rows.loc[rows.customerID == selected, RAW_COLUMNS].to_dict("records")[0]
+        if st.button("Explain risk and find local guidance"):
+            try:
+                explanation = client.request("/explain", profile)
+                st.caption(f"Before calibration · signed contributions in {explanation['units']}")
+                st.bar_chart(pd.Series(explanation["contributions"], name="Impact"), horizontal=True)
+            except client.APIError as error:
+                st.warning(str(error))
+            try:
+                for section in client.request("/recommend", profile)["guidance"]:
+                    st.write(section)
+            except client.APIError as error:
+                st.warning(str(error))
 with st.expander("Model performance on the IBM test set"):
-    st.write(metrics)
+    st.write(metrics or "No saved metrics available.")
     st.caption("Lower Brier scores mean smaller probability errors. The top 100 count uses risk alone, before campaign costs or revenue.")

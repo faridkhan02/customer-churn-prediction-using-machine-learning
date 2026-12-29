@@ -45,6 +45,14 @@ For recommendations, keep ENABLE_RAG enabled. Review the local response before o
 
 The API defaults to API_HOST=127.0.0.1 and API_PORT=8000. Keep this unauthenticated demo local. Install pytest and run `python -m pytest -q tests/test_api.py` to check it.
 
+## Connect the planner to FastAPI
+
+Leave the API running and start Streamlit in a second terminal. Select **Planner scoring → FastAPI** in the sidebar. The connection status shows the loaded model. Choose **Check connection** after starting or restarting the server.
+
+The planner sends the 17 features to API_URL in batches of up to 1,000, replacing customer IDs with temporary row numbers. Use only a trusted endpoint. **Customer review** lets you select a priority customer and request SHAP contributions and local playbook guidance. This action does not call Groq.
+
+Local mode remains the default. If the API goes offline, switch to **Local** to score with Streamlit's trained model. To reproduce the same results, use matching data and training settings when exporting the API model. The other dashboard pages continue to run locally.
+
 ## How well does it work?
 
 Open **Model Comparison** in the sidebar to see ROC and precision–recall curves. The threshold slider changes the confusion matrix for the selected model. It has no effect on campaign ranking.
