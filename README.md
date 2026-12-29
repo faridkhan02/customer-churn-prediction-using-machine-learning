@@ -4,6 +4,10 @@
 
 Which telecom customers are most likely to leave, and who should a retention team call first when it has only 100 slots?
 
+**[Open the live RetainIQ dashboard](https://retainiq-churn-prediction.streamlit.app/)**
+
+Try changing **Maximum contacts** to see how the estimated campaign cost and net gain change. The demo opens with IBM sample data. Use only sample or synthetic records for uploads.
+
 ![RetainIQ campaign planner showing predicted risk, estimated gain and a ranked outreach list](docs/campaign-planner.png)
 
 RetainIQ estimates churn probabilities and helps teams plan retention campaigns using [IBM's sample data](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data).
