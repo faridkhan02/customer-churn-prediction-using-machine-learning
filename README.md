@@ -36,9 +36,11 @@ python -m pip install -r requirements.txt
 python -m streamlit run planner.py
 ```
 
-Open **Customer data** to download a sample or upload a CSV. Try the demo, adjust the maximum contacts and offer cost, then export a prioritized list. Download the example CSV for the expected input format. Exported risks are fractions from 0 to 1.
+Open **Customer data** to upload a UTF-8 CSV with a header. The planner shows your original columns and all rows in pages of 1,000. For files that cannot be scored, explore a column's distribution, check completeness and inspect the data without generating churn predictions.
 
-Use one row per telecom customer with the 18 example columns. Save as UTF-8 with commas, semicolons, tabs or pipes. For example, Customer ID and customer_id both match customerID. Extra columns such as Churn are ignored. Keep IDs unique and provide tenure in whole months. TotalCharges may be blank for a new customer with zero tenure. Other datasets need a model trained for their own fields.
+For compatible files, **Download all predictions** saves every customer ID and churn probability as a percentage. **Export priority list** includes only contacts with positive estimated net gain up to the chosen limit and expresses risk as a fraction from 0 to 1.
+
+Use one row per telecom customer with the 18 example columns. Save as UTF-8 with commas, semicolons, tabs or pipes. For example, Customer ID and customer_id both match customerID. Extra columns such as Churn remain visible and are excluded from scoring. Keep IDs unique and provide tenure in whole months. TotalCharges may be blank for a new customer with zero tenure. Other datasets need a model trained for their own fields.
 
 ## Serve the saved model with FastAPI
 

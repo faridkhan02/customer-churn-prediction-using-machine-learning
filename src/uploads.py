@@ -18,46 +18,68 @@ _NAMES = {_key(name): name for name in COLUMNS}
 _NAMES.update(tenuremonths="tenure", tenureinmonths="tenure", monthlycharge="MonthlyCharges")
 
 
-def read_customers(content, reference):
+def read_table(content):
     try:
-        text = content.decode("utf-8-sig").strip()
+        text = content.decode("utf-8-sig").strip("\r\n")
     except UnicodeDecodeError:
         raise ValueError("Save the spreadsheet as CSV UTF-8 and upload it again.") from None
-    if not text:
-        raise ValueError("The CSV is empty. Include a header and at least one customer.")
+    if not text.strip():
+        raise ValueError("The CSV is empty. Include a header and at least one data row.")
     first = text.split("\n", 1)[0].strip()
     separators = ",;\t|"
     if len(first) == 5 and first[:4].lower() == "sep=" and first[4] in separators:
         text = text.partition("\n")[2]
         first = text.split("\n", 1)[0]
-    sep = max(separators, key=first.count)
+    # Delimiters inside a quoted heading are part of that heading.
+    outside_quotes = re.sub(r'"(?:[^"]|"")*"', '', first)
+    sep = max(separators, key=outside_quotes.count)
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=sep, strict=True)
     try:
         header = next(reader, [])
-        positions = {}
-        for index, title in enumerate(header):
-            name = _NAMES.get(_key(title))
-            if name:
-                if name in positions:
-                    raise ValueError(f"Two columns match {name}. Keep only one.")
-                positions[name] = index
-        missing = [name for name in COLUMNS if name not in positions]
-        if missing:
-            raise ValueError("This model needs Telco customer records. Missing columns: "
-                             + ", ".join(missing))
         records = []
         for row in reader:
             if not row:
                 continue
             if len(row) != len(header):
                 raise ValueError(f"Check line {reader.line_num}. Its column count differs from the header.")
-            records.append([row[positions[name]].strip() for name in COLUMNS])
+            records.append(row)
     except csv.Error:
         raise ValueError(f"Check the CSV quoting near line {reader.line_num}.") from None
 
-    rows = pd.DataFrame(records, columns=COLUMNS)
-    if rows.empty:
-        raise ValueError("Add at least one customer below the header.")
+    if not records:
+        raise ValueError("Add at least one data row below the header.")
+    # Streamlit needs unique labels even when a spreadsheet repeats a heading.
+    labels, used = [], set()
+    for i, title in enumerate(header, 1):
+        base = title or f"Column {i}"
+        label = base
+        n = 2
+        while label in used:
+            label = f"{base} ({n})"
+            n += 1
+        labels.append(label)
+        used.add(label)
+    table = pd.DataFrame(records, columns=labels)
+    table.attrs["header"] = header
+    return table
+
+
+def read_customers(content, reference):
+    return customer_rows(read_table(content), reference)
+
+
+def customer_rows(table, reference):
+    positions = {}
+    for index, title in enumerate(table.attrs.get("header", table.columns)):
+        name = _NAMES.get(_key(title))
+        if name:
+            if name in positions:
+                raise ValueError(f"Two columns match {name}. Keep only one.")
+            positions[name] = index
+    missing = [name for name in COLUMNS if name not in positions]
+    if missing:
+        raise ValueError("Missing columns: " + ", ".join(missing))
+    rows = pd.DataFrame({name: table.iloc[:, positions[name]].str.strip() for name in COLUMNS})
     if rows.customerID.duplicated().any() or rows.customerID.str.contains(r"^[=+@-]|^$").any():
         raise ValueError("Provide unique, nonempty, plain-text customer IDs.")
     for col in NUMBERS:

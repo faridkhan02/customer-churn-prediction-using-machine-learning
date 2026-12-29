@@ -6,12 +6,34 @@ from src.dashboard import train
 from src.campaign import plan, score, split_data
 from src import client
 from src.features import RAW_COLUMNS
-from src.uploads import COLUMNS, read_customers
+from src.uploads import COLUMNS, read_table, customer_rows
+from src.upload_view import dataset_overview, prediction_table, show_table
 from src.data import load_data
 
-from src.ui import header
+from src.ui import header, overview
 
 header(0)
+source, actions = st.columns([3, 1], vertical_alignment="center")
+with actions.popover("Customer data", icon=":material/upload_file:", use_container_width=True):
+    st.caption("Explore any CSV. Telecom records with the example fields also get churn predictions.")
+    upload = st.file_uploader("Upload a CSV", type="csv")
+    template = split_data()[2].drop(columns="Churn")
+    example = template[COLUMNS].head(20).to_csv(index=False)
+    st.download_button("Download example CSV", example, "example.csv")
+dataset = upload.name if upload else "IBM Telco test sample"
+if upload:
+    try:
+        table = read_table(upload.getvalue())
+    except ValueError as error:
+        st.error(str(error))
+        st.stop()
+    try:
+        uploaded_rows = customer_rows(table, load_data())
+    except ValueError as error:
+        source.text(f"{dataset}   •   Dataset overview")
+        dataset_overview(table, str(error))
+        st.stop()
+
 mode = st.sidebar.radio("Planner scoring", ["Local", "FastAPI"], horizontal=True)
 if mode == "FastAPI":
     st.sidebar.caption(f"Customer features go to {config.API_URL}. IDs stay local.")
@@ -25,6 +47,8 @@ if mode == "FastAPI":
             metrics = client.request("/metrics")["models"][winner]
     except (client.APIError, KeyError, TypeError) as error:
         st.error(f"FastAPI connection failed. {error}")
+        if upload:
+            show_table(table)
         st.stop()
 else:
     winner, (model, calibration), rows, reports, _, _ = train()
@@ -39,33 +63,15 @@ with st.sidebar:
     margin = st.slider("Gross margin (%)", 0., 100., config.GROSS_MARGIN * 100, 0.1)
     st.caption("These are illustrative assumptions. Measure the effect of outreach with a randomized control group.")
 
-source, actions = st.columns([3, 1], vertical_alignment="center")
-with actions.popover("Customer data", icon=":material/upload_file:", use_container_width=True):
-    st.caption("Use one row per telecom customer. Extra columns are ignored. Churn labels are optional.")
-    upload = st.file_uploader("Upload a Telco CSV", type="csv")
-    template = split_data()[2].drop(columns="Churn") if mode == "FastAPI" else rows
-    example = template[COLUMNS].head(20).to_csv(index=False)
-    st.download_button("Download example CSV", example, "example.csv")
-dataset = "Uploaded CSV" if upload else "IBM Telco test sample"
+rows = uploaded_rows if upload else template
 source.caption(f"{dataset}   •   {winner}   •   {mode} scoring")
-if upload:
-    try:
-        rows = read_customers(upload.getvalue(), load_data())
-    except ValueError as error:
-        st.warning(str(error))
-        st.caption("Use the example headers and replace the sample rows with your customers. "
-                   "Spaces, underscores and capitalization can vary. Upload the corrected file under Customer data.")
-        st.download_button("Download Telco template", example, "example.csv", key="fix_csv")
-        st.dataframe(template[COLUMNS].head(3), hide_index=True)
-        st.stop()
-else:
-    rows = template
-
 if mode == "FastAPI":
     try:
         p = client.batch_scores(rows, winner)
     except client.APIError as error:
         st.error(str(error))
+        if upload:
+            show_table(table)
         st.stop()
 else:
     p = score(model, calibration, rows)
@@ -75,9 +81,15 @@ a.metric("Customers scored", f"{len(rows):,}")
 b.metric("Contacts", len(queue))
 c.metric("Campaign cost", f"${len(queue)*cost:,.0f}")
 d.container(key="net").metric("Estimated net gain", f"${queue['Estimated net'].sum():,.0f}")
-if not queue.empty:
-    from src.ui import overview
-    overview(p, queue)
+overview(p, queue)
+if upload:
+    results = prediction_table(table, p)
+    show_table(results)
+    # Export only validated IDs and generated scores, never spreadsheet formulas from extra fields.
+    scores = rows[["customerID"]].copy()
+    scores["Predicted churn (%)"] = results.iloc[:, 0]
+    st.download_button("Download all predictions", scores.to_csv(index=False), "predictions.csv")
+    st.caption("The contact limit applies only to the priority list below.")
 heading, export = st.columns([3, 1], vertical_alignment="center")
 heading.subheader("Priority list")
 st.caption("Only positive estimates qualify. Net gain equals calibrated risk × save rate × monthly charge × extra months × margin, less contact cost.")
