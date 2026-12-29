@@ -38,6 +38,8 @@ python -m streamlit run planner.py
 
 Open **Customer data** to download a sample or upload a CSV. Try the demo, adjust the maximum contacts and offer cost, then export a prioritized list. Download the example CSV for the expected input format. Exported risks are fractions from 0 to 1.
 
+Use one row per telecom customer with the 18 example columns. Save as UTF-8 with commas, semicolons, tabs or pipes. For example, Customer ID and customer_id both match customerID. Extra columns such as Churn are ignored. Keep IDs unique and provide tenure in whole months. TotalCharges may be blank for a new customer with zero tenure. Other datasets need a model trained for their own fields.
+
 ## Serve the saved model with FastAPI
 
 In the project folder, activate the Python 3.12 environment and install the API dependencies. The API loads your saved model once at startup. Streamlit and MLflow can run independently.

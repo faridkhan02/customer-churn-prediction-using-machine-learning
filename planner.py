@@ -5,7 +5,8 @@ from src.dashboard import train
 
 from src.campaign import plan, score, split_data
 from src import client
-from src.features import RAW_COLUMNS, CATEGORICAL
+from src.features import RAW_COLUMNS
+from src.uploads import COLUMNS, read_customers
 from src.data import load_data
 
 from src.ui import header
@@ -40,27 +41,22 @@ with st.sidebar:
 
 source, actions = st.columns([3, 1], vertical_alignment="center")
 with actions.popover("Customer data", icon=":material/upload_file:", use_container_width=True):
+    st.caption("Use one row per telecom customer. Extra columns are ignored. Churn labels are optional.")
     upload = st.file_uploader("Upload a Telco CSV", type="csv")
     template = split_data()[2].drop(columns="Churn") if mode == "FastAPI" else rows
-    st.download_button("Download example CSV", template.head(20).to_csv(index=False), "example.csv")
+    example = template[COLUMNS].head(20).to_csv(index=False)
+    st.download_button("Download example CSV", example, "example.csv")
 dataset = "Uploaded CSV" if upload else "IBM Telco test sample"
 source.caption(f"{dataset}   •   {winner}   •   {mode} scoring")
 if upload:
     try:
-        rows = pd.read_csv(upload, dtype={"customerID": str})[["customerID", *RAW_COLUMNS]]
-        rows["TotalCharges"] = rows.TotalCharges.replace(r"^\s*$", 0, regex=True).fillna(0)
-        for col in ["TotalCharges", "tenure", "MonthlyCharges"]:
-            if not pd.to_numeric(rows[col]).between(0, float("inf"), inclusive="left").all():
-                raise ValueError(f"Invalid {col}")
-            rows[col] = pd.to_numeric(rows[col])
-        reference = load_data()
-        for col in CATEGORICAL:
-            if not rows[col].isin(reference[col]).all():
-                raise ValueError(f"Unknown value in {col}")
-        if rows.empty or rows.customerID.duplicated().any() or rows.isna().any().any() or rows.customerID.str.contains(r"^\s*[=+@-]|^\s*$").any():
-            raise ValueError("Provide complete rows with unique, plain-text customer IDs.")
-    except (KeyError, ValueError) as error:
-        st.error(str(error))
+        rows = read_customers(upload.getvalue(), load_data())
+    except ValueError as error:
+        st.warning(str(error))
+        st.caption("Use the example headers and replace the sample rows with your customers. "
+                   "Spaces, underscores and capitalization can vary. Upload the corrected file under Customer data.")
+        st.download_button("Download Telco template", example, "example.csv", key="fix_csv")
+        st.dataframe(template[COLUMNS].head(3), hide_index=True)
         st.stop()
 else:
     rows = template
