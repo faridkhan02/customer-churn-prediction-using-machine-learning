@@ -1,12 +1,37 @@
+# Virtual environments
 .venv/
-.env
-__pycache__/
-.pytest_cache/
-*.csv
+venv/
 v/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datasets
+*.csv
+
+# MLflow
 *.db
 mlruns/
-*.pem
+mlartifacts/
 
+# Security
+*.pem
+*.key
+
+# Trained models
 models/*.joblib
 models/metrics.json
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
