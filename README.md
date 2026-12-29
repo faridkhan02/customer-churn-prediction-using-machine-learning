@@ -6,7 +6,7 @@ Which telecom customers are most likely to leave, and who should a retention tea
 
 ![RetainIQ campaign planner showing predicted risk, estimated gain and a ranked outreach list](docs/campaign-planner.png)
 
-Inspired by [mdarifraza's churn project](https://github.com/mdarifraza/Customer-Churn-Prediction-using-Machine-Learning-). This standalone implementation focuses on calibrated probabilities and campaign planning with [IBM's sample data](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data).
+RetainIQ estimates churn probabilities and helps teams plan retention campaigns using [IBM's sample data](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data).
 
 ## Continuous integration
 
