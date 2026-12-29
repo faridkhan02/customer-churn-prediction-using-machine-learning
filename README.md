@@ -2,6 +2,8 @@
 
 Which telecom customers are most likely to leave, and who should a retention team call first when it has only 100 slots?
 
+![RetainIQ campaign planner showing predicted risk, estimated gain and a ranked outreach list](docs/campaign-planner.png)
+
 Inspired by [mdarifraza's churn project](https://github.com/mdarifraza/Customer-Churn-Prediction-using-Machine-Learning-). This standalone implementation focuses on calibrated probabilities and campaign planning with [IBM's sample data](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data).
 
 ## Run locally
@@ -13,7 +15,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run planner.py
 ```
 
-Try the demo, adjust the maximum contacts and offer cost, then export a prioritized list. Download the example CSV for the expected input format. Exported risks are fractions from 0 to 1.
+Open **Customer data** to download a sample or upload a CSV. Try the demo, adjust the maximum contacts and offer cost, then export a prioritized list. Download the example CSV for the expected input format. Exported risks are fractions from 0 to 1.
 
 ## Serve the saved model with FastAPI
 
