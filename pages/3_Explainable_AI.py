@@ -3,8 +3,9 @@ import streamlit as st
 from src import config
 from src.dashboard import train
 
-st.set_page_config(page_title="Explainable AI", layout="wide")
-st.title("What influenced the churn score?")
+from src.ui import header
+
+header(3)
 if not config.ENABLE_SHAP:
     st.info("Set ENABLE_SHAP=true and restart Streamlit to enable explanations.")
     st.stop()

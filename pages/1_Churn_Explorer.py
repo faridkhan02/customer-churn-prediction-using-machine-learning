@@ -4,9 +4,9 @@ import streamlit as st
 from src.analysis import GROUPS, summarize
 from src.data import load_data
 
-st.set_page_config(page_title="Churn Explorer", layout="wide")
-st.caption("IBM TELCO   /   HISTORICAL DATA")
-st.title("Which customers left?")
+from src.ui import header
+
+header(1)
 st.write("Explore observed churn in the IBM sample. Campaign uploads and predictions stay separate.")
 data = load_data()
 a, b = st.columns(2)

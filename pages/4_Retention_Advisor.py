@@ -5,8 +5,9 @@ from src import config
 from src.advisor import Focus, draft, guidance, ready, signals
 from src.dashboard import train
 
-st.set_page_config(page_title="Retention advisor", layout="wide")
-st.title("Retention advisor")
+from src.ui import header
+
+header(4)
 if not config.ENABLE_RAG:
     st.info("Set ENABLE_RAG=true in .env and restart Streamlit.")
     st.stop()

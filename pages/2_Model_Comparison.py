@@ -5,8 +5,9 @@ import streamlit as st
 from sklearn.metrics import confusion_matrix, precision_recall_curve, roc_curve
 from src.dashboard import train
 
-st.set_page_config(page_title="Model comparison", layout="wide")
-st.title("Model comparison")
+from src.ui import header
+
+header(2)
 winner, _, _, reports, scores, y = train()
 st.subheader(f"Planner model · {winner}")
 st.caption(f"Highest mean average precision (AP) across {config.CV_FOLDS} training folds wins. "
