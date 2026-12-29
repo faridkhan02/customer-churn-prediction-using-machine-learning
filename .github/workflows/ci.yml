@@ -1,0 +1,75 @@
+name: RetainIQ CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python and FastAPI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --timeout 300 -r requirements.txt -r requirements-api.txt -r requirements-tracking.txt pytest
+      - name: Validate dependencies
+        run: |
+          python -m pip check
+          python -c "import fastapi, httpx, mlflow, shap, xgboost"
+      - name: Download and verify the IBM sample
+        run: python -m src.data
+      - name: FastAPI integration tests
+        run: python -m pytest -q tests/test_api.py
+      - name: Run remaining tests
+        run: python -m pytest -q --ignore=tests/test_api.py
+
+  docker:
+    name: Docker build and prediction
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate Compose and build the shared image
+        run: |
+          docker compose config --quiet
+          docker compose build train
+      - name: Train and start services
+        run: docker compose up --no-build --wait --wait-timeout 300
+      - name: Check dashboard, MLflow and live API predictions
+        run: |
+          curl -fsS http://127.0.0.1:8501/_stcore/health
+          curl -fsS http://127.0.0.1:5000/health
+          docker compose exec -T dashboard python - <<'PY'
+          from src.api_schema import EXAMPLE
+          from src.client import request
+          health = request("/health")
+          assert health["status"] == "ready"
+          result = request("/predict", EXAMPLE)
+          assert result["customerID"] == EXAMPLE["customerID"]
+          assert result["model"] == health["model"]
+          assert 0 <= result["probability"] <= 1
+          PY
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --tail=80
+      - name: Stop test services
+        if: always()
+        run: docker compose down

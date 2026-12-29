@@ -1,10 +1,18 @@
 # Customer Churn Prediction Using Machine Learning
 
+[![RetainIQ CI](https://github.com/faridkhan02/customer-churn-prediction-using-machine-learning/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/faridkhan02/customer-churn-prediction-using-machine-learning/actions/workflows/ci.yml)
+
 Which telecom customers are most likely to leave, and who should a retention team call first when it has only 100 slots?
 
 ![RetainIQ campaign planner showing predicted risk, estimated gain and a ranked outreach list](docs/campaign-planner.png)
 
 Inspired by [mdarifraza's churn project](https://github.com/mdarifraza/Customer-Churn-Prediction-using-Machine-Learning-). This standalone implementation focuses on calibrated probabilities and campaign planning with [IBM's sample data](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data).
+
+## Continuous integration
+
+Every push and pull request runs two checks on GitHub Actions. **Python and FastAPI** validates dependencies, verifies the IBM dataset and runs the API and project tests. **Docker build and prediction** builds the shared image, trains the model, checks Streamlit and MLflow, and sends a sample prediction from the dashboard container to FastAPI.
+
+Click the badge to inspect a run or start one manually with **Run workflow**. Both jobs use GitHub-hosted runners. They require no local Docker installation or Groq key and do not publish an image or deploy the app.
 
 ## Run with Docker Compose
 
