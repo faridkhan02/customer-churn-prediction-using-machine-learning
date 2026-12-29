@@ -1,0 +1,66 @@
+name: retainiq
+
+x-service: &service
+  image: retainiq:local
+  pull_policy: never
+  init: true
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 30s
+
+services:
+  train:
+    <<: *service
+    build: .
+    working_dir: /app/state
+    command: ["python", "-m", "src.campaign", "--track"]
+    volumes: ["state:/app/state"]
+
+  api:
+    <<: *service
+    command: ["python", "-m", "src.api"]
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    environment:
+      API_HOST: 0.0.0.0
+    volumes: ["state:/app/state:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+
+  dashboard:
+    <<: *service
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:8000
+      ENABLE_GENAI: ${ENABLE_GENAI:-false}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+    volumes: ["state:/app/state:ro"]
+    ports: ["127.0.0.1:8501:8501"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+
+  mlflow:
+    <<: *service
+    working_dir: /app/state
+    command: ["mlflow", "ui", "--backend-store-uri", "sqlite:////app/state/mlflow.db", "--host", "0.0.0.0", "--port", "5000", "--workers", "1"]
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    volumes: ["state:/app/state"]
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+
+volumes:
+  state:

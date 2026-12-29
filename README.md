@@ -6,6 +6,27 @@ Which telecom customers are most likely to leave, and who should a retention tea
 
 Inspired by [mdarifraza's churn project](https://github.com/mdarifraza/Customer-Churn-Prediction-using-Machine-Learning-). This standalone implementation focuses on calibrated probabilities and campaign planning with [IBM's sample data](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data).
 
+## Run with Docker Compose
+
+Start Docker Desktop in Linux container mode. Stop any existing servers on ports 8501, 8000 and 5000. From the project folder run
+
+```powershell
+docker compose up --build -d
+docker compose ps -a
+```
+
+The first build downloads Python packages. The training job downloads and verifies IBM's sample, compares three models and saves a calibrated pipeline. **Exited (0)** is normal for `train`. Once the other three services are healthy, open the links below.
+
+| Service | Local URL | Try this |
+| --- | --- | --- |
+| Streamlit | http://localhost:8501 | Choose FastAPI under Planner scoring |
+| FastAPI | http://localhost:8000/docs | Execute the sample POST /predict |
+| MLflow | http://localhost:5000 | Open customer-churn-prediction and expand Churn comparison |
+
+The dashboard reaches the API through Docker's internal network. Published ports accept connections from your own computer only. Optional Groq settings from .env reach the dashboard only. The API uses local recommendations. No key is required.
+
+Use `docker compose logs train` to diagnose a failed training job. Use `docker compose down` to stop the stack. The named volume keeps Docker's dataset, model and experiment history separate from local Python runs. Starting again after shutdown creates a new training run. Avoid `down -v` if you want to keep this history.
+
 ## Run locally
 
 Use Python 3.12 in a fresh virtual environment. First launch downloads and verifies the IBM dataset, then trains the model locally.
