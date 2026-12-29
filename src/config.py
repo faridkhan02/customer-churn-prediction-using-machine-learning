@@ -89,3 +89,4 @@ MLFLOW_EXPERIMENT_NAME = setting("MLFLOW_EXPERIMENT_NAME", "customer-churn-predi
 
 API_HOST = setting("API_HOST", "127.0.0.1")
 API_PORT = number("API_PORT", 8000, 1, 65535)
+API_URL = setting("API_URL", f"http://{API_HOST}:{API_PORT}").rstrip("/")
