@@ -38,7 +38,9 @@ if upload:
         dataset_overview(table, str(error))
         st.stop()
 
-mode = st.sidebar.radio("Planner scoring", ["Local", "FastAPI"], horizontal=True)
+mode = "Local"
+if not config.PUBLIC_DEMO:
+    mode = st.sidebar.radio("Planner scoring", ["Local", "FastAPI"], horizontal=True)
 if mode == "FastAPI":
     st.sidebar.caption(f"Customer features go to {config.API_URL}. IDs stay local.")
     st.sidebar.button("Check connection")

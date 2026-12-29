@@ -33,6 +33,9 @@ if not docs:
 st.subheader("Matching playbook sections")
 st.caption("Illustrative guidance for human review. These signals do not establish causes.")
 st.text(sources)
+if config.PUBLIC_DEMO:
+    st.stop()
+
 st.subheader("Optional Groq draft")
 if not ready():
     st.info("Local mode. To enable drafts, configure Groq in .env and restart Streamlit.")

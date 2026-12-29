@@ -74,10 +74,11 @@ def enabled(name, default):
     return value == "true"
 
 
+PUBLIC_DEMO = enabled("PUBLIC_DEMO", "false")
 ENABLE_RAG = enabled("ENABLE_RAG", "true")
 KNOWLEDGE_BASE_PATH = ROOT / setting("KNOWLEDGE_BASE_PATH", "data/knowledge")
 TOP_K = number("TOP_K", 3, 1, 10)
-ENABLE_GENAI = enabled("ENABLE_GENAI", "false")
+ENABLE_GENAI = not PUBLIC_DEMO and enabled("ENABLE_GENAI", "false")
 LLM_PROVIDER = setting("LLM_PROVIDER", "groq").lower()
 GROQ_MODEL = setting("GROQ_MODEL", "llama-3.3-70b-versatile")
 GROQ_API_KEY = (os.getenv("GROQ_API_KEY", _local.get("GROQ_API_KEY")) or "").strip()

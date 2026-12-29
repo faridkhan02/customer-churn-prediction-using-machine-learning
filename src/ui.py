@@ -50,6 +50,8 @@ def header(index):
         for page, label, icon in PAGES:
             st.page_link(page, label=label, icon=f":material/{icon}:")
         st.divider()
+        if config.PUBLIC_DEMO:
+            st.caption("Public demo · Use sample or synthetic data only. Keep personal and confidential records off this site.")
     from html import escape
     st.html(f'<div class="eyebrow">{escape(config.APP_NAME)}</div>')
     st.title(title)

@@ -5,6 +5,7 @@ import re
 
 import pandas as pd
 
+from src import config
 from src.features import CATEGORICAL, NUMBERS, RAW_COLUMNS
 
 COLUMNS = ["customerID", *RAW_COLUMNS]
@@ -19,6 +20,8 @@ _NAMES.update(tenuremonths="tenure", tenureinmonths="tenure", monthlycharge="Mon
 
 
 def read_table(content):
+    if config.PUBLIC_DEMO and len(content) > 2 * 1024 * 1024:
+        raise ValueError("For this public demo, use a CSV of 2 MB or less.")
     try:
         text = content.decode("utf-8-sig").strip("\r\n")
     except UnicodeDecodeError:
@@ -36,12 +39,16 @@ def read_table(content):
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=sep, strict=True)
     try:
         header = next(reader, [])
+        if config.PUBLIC_DEMO and len(header) > 64:
+            raise ValueError("The public demo supports up to 64 columns.")
         records = []
         for row in reader:
             if not row:
                 continue
             if len(row) != len(header):
                 raise ValueError(f"Check line {reader.line_num}. Its column count differs from the header.")
+            if config.PUBLIC_DEMO and len(records) >= 10000:
+                raise ValueError("The public demo supports up to 10,000 rows.")
             records.append(row)
     except csv.Error:
         raise ValueError(f"Check the CSV quoting near line {reader.line_num}.") from None

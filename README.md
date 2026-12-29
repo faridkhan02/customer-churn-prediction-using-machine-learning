@@ -14,6 +14,18 @@ Every push and pull request runs two checks on GitHub Actions. **Python and Fast
 
 Click the badge to inspect a run or start one manually with **Run workflow**. Both jobs use GitHub-hosted runners. They require no local Docker installation or Groq key and do not publish an image or deploy the app.
 
+## Deploy the Streamlit dashboard
+
+On Streamlit Community Cloud, create an app from this GitHub repository. Choose branch `main`, entrypoint `planner.py` and Python 3.12 under **Advanced settings**. Set this single entry under **Secrets** before deploying a public demo.
+
+```toml
+PUBLIC_DEMO = "true"
+```
+
+No API keys are needed. The demo uses the built-in classifier and retrieval playbook. FastAPI, MLflow and Groq are disabled in this deployment. Use synthetic or sample data only. The demo processes CSVs up to 2 MB, 10,000 rows and 64 columns. Never commit `.env` or `.streamlit/secrets.toml`.
+
+The first visit after a restart downloads and verifies the IBM data, then trains the models. Subsequent visits reuse the cached result. With the default settings the planner should score 1,409 customers. Check **Model Monitoring** and **Explainable AI** before sharing the app link.
+
 ## Run with Docker Compose
 
 Start Docker Desktop in Linux container mode. Stop any existing servers on ports 8501, 8000 and 5000. From the project folder run
