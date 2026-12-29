@@ -1,0 +1,13 @@
+**
+!requirements.txt
+!requirements-tracking.txt
+!requirements-api.txt
+!planner.py
+!pages/*.py
+!src/*.py
+!data/knowledge/*.md
+!.streamlit/config.toml
+**/__pycache__/
+**/.env*
+**/secrets.toml
+**/*.csv
