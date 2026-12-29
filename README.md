@@ -129,6 +129,22 @@ Open **Churn Explorer** in the Streamlit sidebar. Compare contract, payment meth
 
 These figures describe the full IBM sample. They do not show whether switching a customer to a longer contract would prevent churn.
 
+## Monitor changes in customer data
+
+Open **Model Monitoring** in the sidebar. The page compares a batch with the training rows from the current dataset and split settings. It runs locally without fitting a new model, contacting an AI service or using Docker.
+
+- **Test sample** compares the held-out customers with the training population.
+- **Shift example** limits the test sample to month-to-month contracts. With the default IBM split, their share goes from 55.1% in training to 100% in the example. The filter itself causes this shift.
+- **Upload CSV** accepts one or more of the 17 model inputs. Choose **Planner upload** to reuse matching columns from the campaign planner in the same session. IDs and churn labels are excluded.
+
+![Model Monitoring comparing the training data with the month-to-month demo batch](docs/model-monitoring.png)
+
+Select a feature to see the two distributions. **Download report** saves the feature scores, row counts, missing rates and unexpected-value rates. Each check is a snapshot. If the dataset or split settings change, so does the reference.
+
+The Population Stability Index (PSI) sums `(current share − training share) × ln(current share / training share)` across groups. Numeric cut points come from training deciles, with repeated boundaries merged. Categories come from training values. Blanks, invalid numbers and unseen categories have separate groups. For the calculation, shares in occupied groups are floored at 0.0001 and normalized. The chart displays the original shares.
+
+PSI below 0.10 is labeled stable, 0.10 to below 0.25 moderate and 0.25 or more high. These are screening guidelines. Batches with fewer than 100 rows show exploratory scores without drift alerts. Absent or entirely blank inputs have no score. Check collection changes and customer mix first. If drift persists, measure performance on recent labeled customers before considering retraining. Input drift alone cannot establish an accuracy drop.
+
 ## Local configuration
 
 Optionally copy `.env.example` to `.env` beside `planner.py` and restart Streamlit. Keep private values in the ignored file. Process environment variables override local values. [src/config.py](src/config.py) validates the app name, CSV path, training settings, comparison threshold and campaign defaults. Both split fractions refer to the full dataset. A missing CSV triggers the IBM download at the configured path.
