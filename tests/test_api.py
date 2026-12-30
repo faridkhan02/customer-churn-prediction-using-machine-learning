@@ -14,7 +14,7 @@ from src import config
 from src.api import EXAMPLE, app
 from src.campaign import candidates, logits, score
 from src.data import load_data
-from src.features import RAW_COLUMNS, build_preprocessor
+from src.features import DERIVED_COLUMNS, RAW_COLUMNS, build_preprocessor
 
 
 @pytest.fixture(scope="module")
@@ -46,6 +46,25 @@ def test_ready_and_metrics(client):
     assert client.get("/metrics").json()["models"]["XGBoost"]["CV AP"] == .65
     assert client.get("/docs").status_code == 200
     assert client.get("/openapi.json").status_code == 200
+
+
+def test_advanced_export_scores_raw_profiles_even_when_local_flag_is_off(tmp_path, monkeypatch):
+    data = load_data().head(160)
+    model = Pipeline([("prep", build_preprocessor(advanced=True)),
+                      ("model", candidates()["XGBoost"][0].set_params(n_estimators=5))])
+    model.fit(data[RAW_COLUMNS], data.Churn.eq("Yes"))
+    calibration = LogisticRegression().fit(logits(model, data), data.Churn.eq("Yes"))
+    monkeypatch.setattr(config, "MODEL_PATH", tmp_path / "advanced.joblib")
+    monkeypatch.setattr(config, "METRICS_PATH", tmp_path / "unavailable.json")
+    monkeypatch.setattr(config, "ADVANCED_FEATURES", False)
+    monkeypatch.setattr(config, "ENABLE_SHAP", True)
+    monkeypatch.setattr(config, "SHAP_TOP_FEATURES", len(RAW_COLUMNS + DERIVED_COLUMNS))
+    joblib.dump((model, calibration), config.MODEL_PATH)
+    with TestClient(app) as client:
+        result = client.post("/explain", json=EXAMPLE)
+        assert result.status_code == 200
+        assert set(result.json()["contributions"]) == set(RAW_COLUMNS + DERIVED_COLUMNS)
+        assert result.json()["prediction"] == client.post("/predict", json=EXAMPLE).json()
 
 
 def test_auto_cutoff_and_numeric_override(client, monkeypatch):

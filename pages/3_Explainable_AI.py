@@ -2,6 +2,7 @@ import altair as alt
 import streamlit as st
 from src import config
 from src.dashboard import train
+from src.features import engineer_features
 
 from src.ui import header
 
@@ -23,7 +24,8 @@ winner, (model, _), rows, _, scores, _ = train()
 effects, base, units = contributions()
 st.caption(f"{winner} · SHAP explains the classifier before probability calibration. "
            f"Effects are in {units}. Associations do not establish causes.")
-limit = st.slider("Features to display", 1, len(effects.columns), config.SHAP_TOP_FEATURES)
+limit = st.slider("Features to display", 1, len(effects.columns),
+                  min(config.SHAP_TOP_FEATURES, len(effects.columns)))
 customer = st.selectbox("Test customer", rows.customerID.tolist())
 i = rows.customerID.tolist().index(customer)
 local = effects.iloc[i]
@@ -34,7 +36,8 @@ c.metric(f"Model score ({units})", f"{base + local.sum():.3f}")
 st.subheader("Individual prediction")
 st.caption("Orange raises the model score. Teal lowers it. Hover to see the customer’s value.")
 data = local.loc[local.abs().nlargest(limit).index].rename("Impact").rename_axis("Feature").reset_index()
-data["Value"] = [str(rows.iloc[i][field]) for field in data.Feature]
+profile = engineer_features(rows.iloc[[i]]).iloc[0] if config.ADVANCED_FEATURES else rows.iloc[i]
+data["Value"] = [str(profile[field]) for field in data.Feature]
 chart = alt.Chart(data).mark_bar().encode(
     x=alt.X("Impact:Q", title=f"Contribution in {units}"),
     y=alt.Y("Feature:N", sort=None, title=None),

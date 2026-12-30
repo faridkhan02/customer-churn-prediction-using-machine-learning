@@ -17,6 +17,8 @@ services:
     build: .
     working_dir: /app/state
     command: ["python", "-m", "src.campaign", "--track"]
+    environment:
+      ADVANCED_FEATURES: ${ADVANCED_FEATURES:-false}
     volumes: ["state:/app/state"]
 
   api:
@@ -41,6 +43,7 @@ services:
         condition: service_healthy
     environment:
       API_URL: http://api:8000
+      ADVANCED_FEATURES: ${ADVANCED_FEATURES:-false}
       ENABLE_GENAI: ${ENABLE_GENAI:-false}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}

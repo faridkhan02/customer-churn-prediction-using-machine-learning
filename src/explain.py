@@ -1,10 +1,11 @@
-"""Group encoded SHAP values into the original customer fields."""
+"""Group encoded SHAP values by the fields used by the fitted model."""
 import numpy as np
 import pandas as pd
 import shap
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from src.features import RAW_COLUMNS, NUMBERS
+from sklearn.pipeline import Pipeline
+from src.features import RAW_COLUMNS
 
 
 def explain(model, rows):
@@ -24,8 +25,12 @@ def explain(model, rows):
     if forest:
         values = values[:, :, 1]
     base = float(np.asarray(explainer.expected_value).reshape(-1)[-1])
-    categories = prep.named_transformers_["subscriptions"].categories_
-    widths = [1] * len(NUMBERS) + [len(group) for group in categories]
+    # The advanced preprocessor derives fields before the same numeric and one-hot encoding.
+    encoder = prep.named_steps["encode"] if isinstance(prep, Pipeline) else prep
+    numeric = encoder.named_transformers_["continuous"].feature_names_in_
+    categorical = encoder.named_transformers_["subscriptions"]
+    fields = [*numeric, *categorical.feature_names_in_]
+    widths = [1] * len(numeric) + [len(group) for group in categorical.categories_]
     grouped = np.add.reduceat(values, np.cumsum([0] + widths[:-1]), axis=1)
-    return pd.DataFrame(grouped, columns=RAW_COLUMNS, index=rows.index), base, (
+    return pd.DataFrame(grouped, columns=fields, index=rows.index), base, (
         "uncalibrated probability" if forest else "log-odds")

@@ -68,7 +68,7 @@ _flag = setting("ENABLE_SHAP", "true").lower()
 if _flag not in ("true", "false"):
     raise ValueError("ENABLE_SHAP must be true or false")
 ENABLE_SHAP = _flag == "true"
-SHAP_TOP_FEATURES = number("SHAP_TOP_FEATURES", 10, 1, 17)
+SHAP_TOP_FEATURES = number("SHAP_TOP_FEATURES", 10, 1, 25)
 
 
 def enabled(name, default):
@@ -78,6 +78,7 @@ def enabled(name, default):
     return value == "true"
 
 
+ADVANCED_FEATURES = enabled("ADVANCED_FEATURES", "false")
 PUBLIC_DEMO = enabled("PUBLIC_DEMO", "false")
 ENABLE_RAG = enabled("ENABLE_RAG", "true")
 KNOWLEDGE_BASE_PATH = ROOT / setting("KNOWLEDGE_BASE_PATH", "data/knowledge")

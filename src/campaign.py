@@ -16,7 +16,7 @@ from sklearn.pipeline import Pipeline
 
 from src.config import RANDOM_STATE as SEED, TEST_SIZE, VALIDATION_SIZE, CV_FOLDS
 from src.data import load_data
-from src.features import RAW_COLUMNS, build_preprocessor
+from src.features import DERIVED_COLUMNS, RAW_COLUMNS, build_preprocessor
 from src.thresholds import calibrate
 
 
@@ -53,14 +53,33 @@ def split_data():
     return train, val, test, target
 
 
-def _compare(record):
-    train, val, test, target = split_data()
+def _search(train, labels, advanced):
     searches = {}
     folds = StratifiedKFold(CV_FOLDS, shuffle=True, random_state=SEED)
     for name, (classifier, grid) in candidates().items():
-        pipe = Pipeline([("prep", build_preprocessor()), ("model", classifier)])
+        pipe = Pipeline([("prep", build_preprocessor(advanced)), ("model", classifier)])
         search = GridSearchCV(pipe, grid, scoring="average_precision", cv=folds, error_score="raise")
-        searches[name] = search.fit(train[RAW_COLUMNS], target.loc[train.index])
+        searches[name] = search.fit(train[RAW_COLUMNS], labels)
+    return searches
+
+
+def feature_scores(advanced):
+    """Compare preprocessing on training folds without scoring validation or test rows."""
+    train, _, _, target = split_data()
+    with threadpool_limits(limits=1):
+        searches = _search(train, target.loc[train.index], advanced)
+    return {name: search.best_score_ for name, search in searches.items()}
+
+
+def feature_comparison(baseline, advanced):
+    table = pd.DataFrame({"Original AP": baseline, "Advanced AP": advanced})
+    table["AP change"] = table["Advanced AP"] - table["Original AP"]
+    return table.sort_values("Original AP", ascending=False)
+
+
+def _compare(record):
+    train, val, test, target = split_data()
+    searches = _search(train, target.loc[train.index], config.ADVANCED_FEATURES)
 
     winner = max(searches, key=lambda name: searches[name].best_score_)
     reports, probabilities = {}, {}
@@ -85,6 +104,7 @@ def _compare(record):
         )
         reports[name] = {
             "CV AP": search.best_score_,
+            "Derived features": len(DERIVED_COLUMNS) if config.ADVANCED_FEATURES else 0,
             "F1 threshold": calibration.f1_threshold_,
             "Validation F1": validation_f1,
             "Test precision": precision,
@@ -135,8 +155,14 @@ def export(record=None):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--track", action="store_true", help="Record this comparison in MLflow")
-    if parser.parse_args().track:
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--track", action="store_true", help="Record this comparison in MLflow")
+    action.add_argument("--compare-features", action="store_true",
+                        help="Compare feature sets on training folds without exporting a model")
+    args = parser.parse_args()
+    if args.compare_features:
+        print(feature_comparison(feature_scores(False), feature_scores(True)).round(5).to_string())
+    elif args.track:
         from src.tracking import experiment, mlflow
         with experiment() as record:
             winner, reports = export(record)
