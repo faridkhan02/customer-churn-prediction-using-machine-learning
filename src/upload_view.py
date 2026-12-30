@@ -2,6 +2,34 @@
 import altair as alt
 import pandas as pd
 import streamlit as st
+from src.features import DERIVED_COLUMNS, engineer_features
+
+
+def feature_preview(rows, metrics):
+    with st.expander("Explore 8 engineered features"):
+        st.caption("Calculated from the existing Telco inputs for every customer. "
+                   "The spending difference is the current bill minus the historical monthly average. "
+                   "At zero months we use the current bill as the average.")
+        if metrics:
+            if metrics.get("Derived features"):
+                st.caption("The active model uses these eight features alongside the 17 original inputs.")
+            else:
+                st.caption("The active model uses the 17 original inputs. These eight features are for analysis.")
+        st.caption("Service counts include active phone, extra lines, internet and add-ons. "
+                   "Support includes security, backup, device protection and tech support. "
+                   "New customer means 0–6 months. The two flags use 1 for yes and 0 for no.")
+        features = engineer_features(rows)[DERIVED_COLUMNS]
+        features.insert(0, "customerID", rows["customerID"])
+        st.dataframe(features, hide_index=True, use_container_width=True, column_config={
+            "customerID": "Customer ID",
+            "AverageMonthlySpend": st.column_config.NumberColumn("Average monthly spend", format="$%.2f"),
+            "MonthlyChargeDifference": st.column_config.NumberColumn("Bill difference", format="$%.2f"),
+            "TotalServices": "Services", "SupportServiceCount": "Support services",
+            "IsNewCustomer": "New customer", "AutoPayment": "Auto payment",
+            "TenureGroup": "Tenure (months)", "ContractInternetInteraction": "Contract / Internet",
+        })
+        st.download_button("Download engineered features", features.to_csv(index=False, float_format="%.2f"),
+                           "customer_features.csv", "text/csv")
 
 
 def show_table(table):

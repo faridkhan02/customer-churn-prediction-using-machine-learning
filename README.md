@@ -139,6 +139,39 @@ Customer IDs, gender, senior status and churn labels are excluded from predictor
 
 The planner ranks by expected net gain, so its list can differ from the highest risks. It multiplies risk by assumed save rate, monthly charges, extra months and gross margin, then subtracts contact cost. Only positive estimates qualify. IBM data does not measure intervention effects. Validate assumptions with a randomized pilot before spending money.
 
+## Advanced feature engineering
+
+In **Campaign planner**, open **Explore 8 engineered features** below the priority list to inspect or download the calculated fields for all scored customers. The CSV template and API still use the same 17 inputs. RetainIQ computes the fields independently for each customer and ignores any supplied copies of those fields.
+
+| Feature | Calculation |
+|---|---|
+| AverageMonthlySpend | Total charges divided by completed months. At zero months, use the current monthly bill. |
+| MonthlyChargeDifference | Current monthly bill minus average monthly spend. At zero months, the difference is zero. |
+| TotalServices | Count active phone, multiple lines, internet, four support services and two streaming services. |
+| SupportServiceCount | Count active online security, online backup, device protection and technical support. |
+| IsNewCustomer | 1 for 0–6 months of tenure, otherwise 0. |
+| AutoPayment | 1 for automatic bank transfer or credit card payment, otherwise 0. |
+| TenureGroup | 0–6, 7–12, 13–24, 25–48 or 49+ months. |
+| ContractInternetInteraction | A single category combining contract term and internet type. |
+
+The billing difference describes a gap from the historical average. It cannot establish that the provider raised a price. Use **Churn explorer** to compare observed churn by number of services, support, automatic payment, new customer status or contract and internet type.
+
+### Do the extra features help?
+
+In **Model comparison**, turn on **Compare original and advanced features**. The first comparison trains the alternative pipelines on demand. To reproduce both searches without replacing a saved model, run `python -m src.campaign --compare-features`.
+
+Both searches use the same 4,225 training customers, five stratified folds, model grids and seed 42. Each fold fits its own scaler and encoder. The table shows mean cross-validation average precision (AP) for each model's best settings.
+
+| Model | 17 original inputs | 25 features | AP change |
+|---|---:|---:|---:|
+| XGBoost | 0.67486 | 0.67177 | −0.00309 |
+| Random forest | 0.67465 | 0.66699 | −0.00765 |
+| Logistic regression | 0.66764 | 0.66805 | +0.00042 |
+
+The best advanced pipeline fell short of the original XGBoost score and the project's minimum improvement of 0.005 AP. **The default model keeps the original inputs.** Validation and test labels played no part in that decision. As a separate check on the same IBM test split, the advanced XGBoost model found 80 churners in its top 100 versus 82 for the original.
+
+To experiment locally, set `ADVANCED_FEATURES=true` in your private `.env` and restart Streamlit. For FastAPI, run `python -m src.campaign` and restart the API to load the new export. The export contains the feature transformation, so inference always follows the fitted pipeline. To restore the original training setup, set the flag to `false` and repeat those steps.
+
 ## Reproduce the analysis
 
 ```bash
@@ -186,7 +219,7 @@ For example, set `MAX_CONTACTS=50` to start with 50 outreach slots. Set `SAVE_RA
 
 ## Explain predictions
 
-Open **Explainable AI** and select a test customer. The chart sums one-hot feature contributions by original field. The second chart ranks fields by mean absolute contribution across test customers. SHAP explains the underlying classifier before calibration. The planner displays the calibrated risk separately. Effects describe model behavior and do not prove what caused a customer to leave.
+Open **Explainable AI** and select a test customer. The chart sums one-hot contributions by field and shows derived features separately when enabled. The second chart ranks fields by mean absolute contribution across test customers. SHAP explains the underlying classifier before calibration. The planner displays the calibrated risk separately. Effects describe model behavior and do not prove what caused a customer to leave.
 
 Set ENABLE_SHAP=true in older local environments and restart. SHAP_TOP_FEATURES controls the starting chart size. No API key is required.
 

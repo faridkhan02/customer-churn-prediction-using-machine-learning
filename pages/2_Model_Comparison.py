@@ -3,7 +3,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 from sklearn.metrics import confusion_matrix, precision_recall_curve, roc_curve
-from src.dashboard import train
+from src.campaign import feature_comparison
+from src.dashboard import alternative_scores, train
 
 from src.ui import header
 
@@ -76,6 +77,22 @@ with st.expander("Model selection and calibration"):
                "Lower Brier scores mean smaller probability errors.")
     st.dataframe(table[["CV AP", "Validation F1", "Test AP", "Uncalibrated Brier",
                         "Calibrated Brier", "Settings"]].round(5), use_container_width=True)
+
+st.subheader("Feature engineering")
+active = "25 features including 8 derived fields" if config.ADVANCED_FEATURES else "17 original inputs"
+st.caption(f"The active model uses {active}. Compare average precision (AP) on the same "
+           "training folds. Higher is better. Running this comparison leaves predictions unchanged.")
+if st.toggle("Compare original and advanced features"):
+    current = table["CV AP"].to_dict()
+    other = alternative_scores(not config.ADVANCED_FEATURES)
+    results = (feature_comparison(other, current) if config.ADVANCED_FEATURES
+               else feature_comparison(current, other))
+    st.dataframe(results, use_container_width=True, column_config={
+        col: st.column_config.NumberColumn(format="%.5f") for col in results.columns
+    })
+    change = results["Advanced AP"].max() - results["Original AP"].max()
+    st.caption(f"Change in best AP across models is {change:+.5f}. "
+               "The comparison excludes validation and test customers.")
 
 for col, title, x, z, curve in zip(
         st.columns(2), ["ROC", "Precision–recall"], ["False positive rate", "Recall"],

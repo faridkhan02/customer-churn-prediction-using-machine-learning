@@ -7,7 +7,7 @@ from src.campaign import plan, score, split_data
 from src import client
 from src.features import RAW_COLUMNS
 from src.uploads import COLUMNS, read_table, customer_rows, matching_columns
-from src.upload_view import dataset_overview, prediction_table, show_table
+from src.upload_view import dataset_overview, feature_preview, prediction_table, show_table
 from src.data import load_data
 
 from src.ui import header, overview
@@ -126,6 +126,7 @@ else:
                     st.write(section)
             except client.APIError as error:
                 st.warning(str(error))
+feature_preview(rows, metrics)
 with st.expander("Model performance on the IBM test set"):
     st.write(metrics or "No saved metrics available.")
     st.caption("Lower Brier scores mean smaller probability errors. The top 100 count uses risk alone, before campaign costs or revenue.")
