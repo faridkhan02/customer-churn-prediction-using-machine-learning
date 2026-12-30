@@ -200,3 +200,9 @@ Open http://127.0.0.1:5000 and select **customer-churn-prediction**. Expand **Ch
 Keep mlflow.db and mlruns/ together locally. If you change MLFLOW_TRACKING_URI, use the same backend when launching the UI. Only use trusted stores because tracking writes trained models. Normal Streamlit sessions and training without --track skip MLflow.
 
 If training or the UI fails to import `FallbackAsyncAdaptedQueuePool`, run `python -m pip install -r requirements-tracking.txt` in your active project environment. MLflow 2.22 needs SQLAlchemy 2.0.x for the SQLite backend. Retry training before starting the UI. Keep your existing database and experiment files.
+
+## License
+
+Copyright © 2026 Md Farid Khan. RetainIQ's original code and documentation are available under the [MIT License](LICENSE).
+
+The [IBM Telco sample dataset](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data) and third-party libraries remain subject to their own terms.
