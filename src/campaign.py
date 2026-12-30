@@ -9,13 +9,15 @@ from src import config
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+from sklearn.metrics import (accuracy_score, average_precision_score, brier_score_loss,
+                             precision_recall_fscore_support, roc_auc_score)
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 
 from src.config import RANDOM_STATE as SEED, TEST_SIZE, VALIDATION_SIZE, CV_FOLDS
 from src.data import load_data
 from src.features import RAW_COLUMNS, build_preprocessor
+from src.thresholds import calibrate
 
 
 def candidates():
@@ -70,13 +72,25 @@ def _compare(record):
             # only the mean encoded vector, never the individual training rows.
             encoded = model[0].transform(train[RAW_COLUMNS])
             model.shap_reference_ = np.asarray(encoded.mean(axis=0)).reshape(1, -1)
-        calibration = LogisticRegression().fit(logits(model, val), target.loc[val.index])
+        calibration, validation_f1 = calibrate(
+            logits(model, val), target.loc[val.index], folds=CV_FOLDS, seed=SEED
+        )
         if name == winner:
             selected = model, calibration
         raw = model.predict_proba(test[RAW_COLUMNS])[:, 1]
         p = probabilities[name] = score(model, calibration, test)
+        flags = p >= calibration.f1_threshold_
+        precision, recall, f1, _ = precision_recall_fscore_support(
+            y, flags, average="binary", zero_division=0
+        )
         reports[name] = {
             "CV AP": search.best_score_,
+            "F1 threshold": calibration.f1_threshold_,
+            "Validation F1": validation_f1,
+            "Test precision": precision,
+            "Test recall": recall,
+            "Test F1": f1,
+            "Test accuracy": accuracy_score(y, flags),
             "ROC AUC": roc_auc_score(y, p),
             "Test AP": average_precision_score(y, p),
             "Uncalibrated Brier": brier_score_loss(y, raw),
