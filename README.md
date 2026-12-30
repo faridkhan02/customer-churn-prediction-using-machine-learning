@@ -77,7 +77,9 @@ python -m src.api
 
 If you have never exported the model, run `python -m src.campaign` before starting the server. An existing export from `python -m src.campaign --track` works too. Use only trusted local Joblib files. Restart the API after a new export or a configuration change.
 
-Open [interactive API docs](http://127.0.0.1:8000/docs), expand **POST /predict**, choose **Try it out**, then **Execute**. The example uses a fictional customer. With the default XGBoost export, the estimated probability is about 0.703. The service flags a customer when the calibrated probability reaches PREDICTION_THRESHOLD. Campaign ranking separately accounts for revenue and contact costs.
+Open [interactive API docs](http://127.0.0.1:8000/docs), expand **POST /predict**, choose **Try it out**, then **Execute**. The example uses a fictional customer. With the default XGBoost export, the estimated probability is about 0.703.
+
+The API flags a customer when calibrated risk reaches the returned `threshold`. With `PREDICTION_THRESHOLD=auto` or the variable unset, the API uses the cutoff saved with the model. Older exports fall back to 50%. To update an existing setup, set `PREDICTION_THRESHOLD=auto`, run `python -m src.campaign` and restart the API. An explicit number such as `0.50` keeps a fixed API cutoff. The dashboard controls only affect the comparison on screen.
 
 | Request | What it returns |
 | --- | --- |
@@ -106,9 +108,24 @@ Local mode remains the default. If the API goes offline, switch to **Local** to 
 
 ## How well does it work?
 
-Open **Model Comparison** in the sidebar to see ROC and precision–recall curves. The threshold slider changes the confusion matrix for the selected model. It has no effect on campaign ranking.
+Open [Model comparison](https://retainiq-churn-prediction.streamlit.app/Model_Comparison) and switch between **Tuned**, **Baseline** and **Manual** to explore the confusion matrix. The threshold changes who gets flagged. Risk scores and campaign ranking stay the same.
 
-The first run tunes three models on the same five stratified folds within the 60% training split. The planner selects the highest cross-validation average precision (AP) before using 20% for sigmoid calibration and 20% for testing. The dashboard caches the results across pages.
+### Finding more churners
+
+On the 1,409 IBM test customers, XGBoost found **70 more of the 374 churners** at the tuned cutoff. It also raised **87 additional false alarms**.
+
+| XGBoost cutoff | Churners found | False alarms | Precision | Recall | F1 | Accuracy |
+|---|---:|---:|---:|---:|---:|---:|
+| 50% baseline | 188 | 102 | 64.83% | 50.27% | 56.63% | 79.56% |
+| 39% tuned | 258 | 189 | 57.72% | 68.98% | 62.85% | 78.35% |
+
+The cutoff maximizes F1, which balances precision and recall. It does not optimize profit. Use **Manual** to explore trade-offs and evaluate any new decision rule on fresh labeled data.
+
+### How the model and cutoff are selected
+
+1. **Training (60%)** — Compare three models on the same five stratified folds. The model with the highest mean average precision (AP) wins.
+2. **Validation (20%)** — For each model, fit sigmoid calibrators on four folds and predict the fifth, rotating until every customer has a prediction from a calibrator that excluded them. Choose the highest F1 across 0% to 100% in one-point steps, breaking ties in favor of the higher cutoff. Refit the calibrator on the full validation split and save its cutoff. The default run selects 39% for XGBoost, 35% for random forest and 36% for logistic regression.
+3. **Testing (20%)** — Evaluate those fixed decisions on held-out customers. The test labels never enter threshold selection. The figures below measure ranking across risk scores.
 
 | Model | Training CV AP | Test ROC AUC | Test AP | Churners in highest-risk 100 |
 |---|---:|---:|---:|---:|
@@ -163,7 +180,7 @@ PSI below 0.10 is labeled stable, 0.10 to below 0.25 moderate and 0.25 or more h
 
 ## Local configuration
 
-Optionally copy `.env.example` to `.env` beside `planner.py` and restart Streamlit. Keep private values in the ignored file. Process environment variables override local values. [src/config.py](src/config.py) validates the app name, CSV path, training settings, comparison threshold and campaign defaults. Both split fractions refer to the full dataset. A missing CSV triggers the IBM download at the configured path.
+Optionally copy `.env.example` to `.env` beside `planner.py` and restart Streamlit. Keep private values in the ignored file. Process environment variables override local values. [src/config.py](src/config.py) validates the app name, CSV path, training settings, API threshold and campaign defaults. Both split fractions refer to the full dataset. A missing CSV triggers the IBM download at the configured path.
 
 For example, set `MAX_CONTACTS=50` to start with 50 outreach slots. Set `SAVE_RATE=0.25` for a 25% assumed save rate. The published results use the default settings. Export the Streamlit port before launch if needed. Reserved and planned settings have no effect yet.
 

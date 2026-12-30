@@ -36,6 +36,9 @@ class Predictor:
         frame = pd.DataFrame([c.model_dump() for c in customers])
         probabilities = score(self.pipeline, self.calibrator, frame)
         cutoff = config.PREDICTION_THRESHOLD
+        if cutoff is None:
+            # Models exported before threshold tuning used a fixed 50% cutoff.
+            cutoff = getattr(self.calibrator, "f1_threshold_", 0.50)
         return [Prediction(customerID=c.customerID, model=self.name, probability=float(p),
                            threshold=cutoff, flagged=bool(p >= cutoff))
                 for c, p in zip(customers, probabilities, strict=True)]

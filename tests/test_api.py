@@ -48,6 +48,18 @@ def test_ready_and_metrics(client):
     assert client.get("/openapi.json").status_code == 200
 
 
+def test_auto_cutoff_and_numeric_override(client, monkeypatch):
+    monkeypatch.setattr(config, "PREDICTION_THRESHOLD", None)
+    # Old two-part exports have no tuned threshold.
+    assert client.post("/predict", json=EXAMPLE).json()["threshold"] == .5
+    monkeypatch.setattr(app.state.predictor.calibrator, "f1_threshold_", .39, raising=False)
+    result = client.post("/predict-batch", json=[EXAMPLE]).json()[0]
+    assert result["threshold"] == .39
+    assert result["flagged"] == (result["probability"] >= .39)
+    monkeypatch.setattr(config, "PREDICTION_THRESHOLD", 0.)
+    assert client.post("/predict", json=EXAMPLE).json()["threshold"] == 0.
+
+
 def test_single_and_batch_use_exported_calibrator(client, trained, monkeypatch):
     def no_reload(*args):
         pytest.fail("Request tried to reload the model")

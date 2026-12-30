@@ -37,7 +37,11 @@ VALIDATION_SIZE = number("VALIDATION_SIZE", 0.20, 0.01, 0.9)
 if TEST_SIZE + VALIDATION_SIZE > 0.95:
     raise ValueError("TEST_SIZE and VALIDATION_SIZE must leave at least 5% for training")
 CV_FOLDS = number("CV_FOLDS", 5, 2, 20)
-PREDICTION_THRESHOLD = number("PREDICTION_THRESHOLD", 0.50, 0, 1)
+# An explicit numeric API override, including zero, takes priority over the model.
+PREDICTION_THRESHOLD = (
+    None if setting("PREDICTION_THRESHOLD", "auto").strip().lower() == "auto"
+    else number("PREDICTION_THRESHOLD", 0.50, 0, 1)
+)
 
 MAX_CONTACTS = number("MAX_CONTACTS", 100, 1, 100000)
 CONTACT_COST = number("CONTACT_COST", 10.0, 0, 10000)
