@@ -1,7 +1,7 @@
 import altair as alt
 import streamlit as st
 from src import config
-from src.dashboard import train
+from src.dashboard import train, training_key
 from src.features import engineer_features
 
 from src.ui import header
@@ -14,14 +14,14 @@ if not config.ENABLE_SHAP:
 from src.explain import explain
 
 
-@st.cache_data(show_spinner="Computing SHAP contributions…")
-def contributions():
+@st.cache_data(max_entries=1, show_spinner="Computing SHAP contributions…")
+def contributions(key):
     _, (pipe, _), sample, *_ = train()
     return explain(pipe, sample)
 
 
 winner, (model, _), rows, _, scores, _ = train()
-effects, base, units = contributions()
+effects, base, units = contributions(training_key())
 st.caption(f"{winner} · SHAP explains the classifier before probability calibration. "
            f"Effects are in {units}. Associations do not establish causes.")
 limit = st.slider("Features to display", 1, len(effects.columns),
